@@ -1,0 +1,64 @@
+## Interface: 16001
+## Title: FarmSense
+## Notes: Standalone farming, gathering and route guidance for WoW Forever. Records only what the client exposes; no automation.
+## Author: FarmSense
+## Version: 3.7.0
+## Category: Economy
+## IconTexture: Interface\Icons\INV_Misc_Map_01
+## SavedVariables: FarmSenseDB
+## SavedVariablesPerCharacter: FarmSenseCharDB
+## OptionalDeps: Auctionator, Questie, QuestieDB, OpenMap
+## X-License: GPL-3.0-only
+## X-Client-Build: 1.60.1.71139
+## X-Data-Build: 1.60.1.70888
+## AllowLoadGameType: camelot
+
+Core\Util.lua
+Core\Compat.lua
+Core\DB.lua
+Core\Events.lua
+Data\Reference.lua
+Data\LegacyFarms.lua
+Data\ProfessionDemand.lua
+Core\Init.lua
+Integrations\Auctionator.lua
+Integrations\Questie.lua
+Integrations\ForeverData.lua
+Integrations\OpenMap.lua
+Engine\Valuation.lua
+Engine\Mapping.lua
+Engine\Graph.lua
+Engine\Path.lua
+Engine\Observed.lua
+Engine\Gathering.lua
+Engine\Session.lua
+Engine\Journal.lua
+Engine\Collector.lua
+Engine\Characters.lua
+Engine\Farms.lua
+Engine\Finance.lua
+Engine\Sharing.lua
+Engine\Discovery.lua
+Engine\Navigation.lua
+Engine\Demand.lua
+Engine\RouteBuilder.lua
+Engine\AutoRoutes.lua
+Engine\Suggestions.lua
+Engine\CurrentRates.lua
+Engine\DevData.lua
+UI\Theme.lua
+UI\Widgets.lua
+UI\NavDisplay.lua
+UI\MapOverlay.lua
+UI\Main.lua
+UI\Farms.lua
+UI\SharedRoutes.lua
+UI\Routes.lua
+UI\Observations.lua
+UI\Characters.lua
+UI\Stats.lua
+UI\Settings.lua
+UI\Help.lua
+UI\HUD.lua
+UI\MinimapButton.lua
+Commands.lua

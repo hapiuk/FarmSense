@@ -1,0 +1,135 @@
+# Changelog
+
+## 3.7.0 — finance tabs: gold, routes, prices, projected and actual sales
+- **Statistics views:** the Statistics page now has **Overview, Gold, Routes, Prices, Projected and Actual** tabs under the existing scope/period controls. Overview is the previous farming dashboard; the other five are the gold-maker finance views.
+- **Gold over time:** carried-gold snapshots are captured on `PLAYER_MONEY`, at login and logout, and on a configurable heartbeat. The **Gold** tab shows current/change/high/low, actual cash and estimated loot cards, a carried-gold chart, a per-character snapshot table and recent per-character purse changes. The all-character chart sums each character's latest known purse so a switch does not look like lost gold.
+- **Item price history:** every real Auctionator price read is persisted as a bounded, timestamped sample (price, data age, exactness, source) at most once per the configured interval. Every item picked up is sampled automatically (no capture button). The **Prices** tab has a searchable item list, sample count, freshness, last scan, a per-item price chart, latest/change/min/max/samples/last-seen and last projected; rows are clickable and the selection is highlighted.
+- **Projected sales:** every item looted is valued automatically at the Auctionator price at the moment it was looted (net of AH cut, vendor fallback), skipping quest and bind-on-pickup items. The **Projected** tab shows projected value, item count/coverage, a chart, and side-by-side projected-by-item and recently-picked-up lists. This is not cash and not proof of a sale; a stack may sell partially or not at all.
+- **Actual sales:** mailbox gold is logged automatically from the `PLAYER_MONEY` delta while the mailbox is open. **Actual** combines mailbox gold and vendor sales: total actual, mail collected, vendor sales, mail paid, vendor paid and net, with a chart and a recent ledger tagged by source. The client cannot attribute a mail payment to a specific item or quantity, so mailbox gold is an unallocated ledger; it includes auction proceeds, player gifts and COD, and a 40-item listing is not assumed sold in bulk. Vendor sales remain part of the farming rate.
+- **GPH isolation:** mailbox gold is actual cash but is excluded from session cash, farming/general GPH and the HUD's live current GPH, so collecting auction proceeds no longer spikes the farming rate. Vendor sales remain in the farming rate because they come from loot. The Gold tab still shows the carried-purse jump.
+- **Statistics layout:** the content width now reserves room for the scrollbar so it no longer overlaps the rightmost table columns or text.
+- **Current route value:** saved farms are repriced with live Auctionator prices (vendor fallback) from their recorded loot/session materials. **Routes** ranks them by current GPH with historical GPH, value per loop, price coverage and evidence; **Farms** gains **Sort: Current** and a **Current estimate** line in the detail. Farms with no loop evidence show `no loop data` instead of a fabricated number.
+- **Settings:** new **Record projected loot sales automatically** toggle, **Record item price history locally** toggle, **Price sample at most once per**, **Gold snapshot every** and **Keep price history** cycles under Pricing, plus **Clear finance history** under Data & Maintenance. Clearing finance history keeps farms, routes, sessions and settings.
+- **Data:** additive `priceHistory`, `purseHistory`, `projectedSales`, `mailGold` and `vendorGold` tables; the old manual `sales` ledger is kept only for migration and is no longer used by the UI. Bounded/retained tables, local-only: no HTTP, socket, chat or addon-message transport, and the VPS daily-price idea is not included.
+- Tests: **564** behaviour checks, **32** migration checks, plus the existing sharing/privacy, difficulty, suggestion and audit suites.
+
+## 3.6.1 — character switching and saved purses
+- **Characters gold:** logging out no longer wipes a character's saved purse to `0c`. The client can report an empty/unavailable purse while the world is being torn down; the addon now keeps the last confirmed value and only accepts a zero when a `PLAYER_MONEY`, login or world-entry read confirms it.
+- **Character switching:** on `PLAYER_LOGIN`/`PLAYER_ENTERING_WORLD` FarmSense re-binds `FarmSenseCharDB` and the account-wide saved table. Switching characters (including clients that do not fully reload addons) can no longer write sessions, totals or a snapshot row under the previous character.
+- **Characters list:** duplicate legacy keys for one name/realm (`Name - ` and `Name-Realm`) are collapsed in the saved table, retaining the older non-zero purse/statistics. Newly seen characters appear automatically and the current character is selected after a switch.
+- **Remove offline character:** the Characters detail has a confirmed **Remove** action for offline snapshots; the logged-in character is protected. Removal also drops that character's compact account-wide session history.
+- **Session safety:** an in-memory session left by the previous character is cleared when the new character has no saved active session.
+- Tests: **459** behaviour checks (29 new character-switch/logout/removal checks), plus the existing sharing/privacy, difficulty, suggestion, migration and audit suites.
+
+## 3.6.0 — Shared Routes, route readability, recent activity and the statistics dashboard
+- **Recent Activity:** kill rows now resolve a creature-family icon from the recorded mob name (boar, wolf, bear, spider, raptor, scorpion, crocolisk, tallstrider, cat, humanoid and similar families) and fall back to the neutral creature icon. The recycled-row bug that left a kill icon hidden after a missing item icon is fixed.
+- **Area Resource Overview:** the Observations View pane now adds a **Recent events** section below the resource tables. Events are filtered to that map and shown newest first with their icon and relative time.
+- **Generated routes:** nearby observations merge into area waypoints (7% grid, 10-waypoint cap); the loop is optimised as a closed tour with nearest-neighbour, 2-opt and Or-opt plus a turn penalty. The return leg is part of the optimisation, so crossings and single-point backtracks are reduced. World-map line rotation now follows the canvas slope, so the segments join into one continuous polyline instead of mirrored, disconnected dashes.
+- **Navigation arrow:** rotation and distance are interpolated every frame with a short time constant and an angular-speed cap; the live bearing/distance and minimap marker/route are refreshed at about 10 Hz. The target bearing is recomputed from the current player position and facing, so turning does not wait for the next half-second navigation tick. The arrow no longer snaps between the 0.5 s navigation updates and still converges quickly on a new waypoint.
+- **Characters:** class icons use the client's `CLASS_ICON_TCOORDS` glue-screen atlas when present, fall back to individual `ClassIcon_<TOKEN>` textures on later clients, resolve the token from the class name for older snapshots, and explicitly re-show the icon on every refresh.
+- **Statistics:** rebuilt as a farming-performance dashboard with six overview cards, three gold/XP/kill trend charts with previous-period comparisons, earnings-basis bars that separate actual cash from vendor/Auctionator estimates, a ranked farm table, completed-loop-only route efficiency, a material breakdown with value and share, and a recent-sessions table. One collection pass feeds every section; empty states are explicit; estimated loot is never counted in gold/hour.
+
+
+- **Route sharing (no tab):** the Shared Routes tab was removed; **My Farms → Import/Export** opens the local route text dialogs. The empty library, strict parser, explicit update flow and source-removal retention are unchanged.
+- **Route detail:** waypoint preview (hub/node/mob colours and connecting segments), estimated gold/XP/kills/loop cards, resource/material rows, author/version/attribution, rating and version history.
+- **Versioned format:** `FARMSENSE-ROUTE 1` blocks and `FARMSENSE-CATALOG 1` snapshots parsed by a strict, bounded validator. Unknown/duplicate fields, control characters, out-of-range coordinates, excessive waypoints, unsupported versions and interface mismatches reject the import. Shared text is never executed as Lua.
+- **My Farms import:** `Add to My Farms` creates a normal saved farm `community:<id>` with the author, route id, version, source and attribution metadata. The imported copy survives source deletion and reference rebuilds, can be renamed locally, and never changes silently: newer versions show **UPDATE AVAILABLE** until **Update copy** is chosen. Local edits require confirmation before replacement.
+- **Publishing:** `Share route` prepares route text for the player to copy to another player, gated by a default-off permission. Imported routes cannot be republished under another author.
+- **Anonymous performance samples:** independent opt-ins for local collection and community contribution. Samples contain route/version/level/zone/duration/loops/kills/XP/value/materials only; no character name, realm, account id or IP. A random pseudonymous contributor id is stored locally. Export is explicit text; there is no network transport.
+- **Sample-size policy:** five completed runs from at least two contributors are required before a route is labelled community-validated; below that the UI shows **Low Sample Size** and does not sort it above validated routes for rate/duration/rating.
+- **Settings:** **Sharing & Privacy** now has three default-off local/export/attribution toggles, exact author-attribution preview, library/sample counts, performance export and explicit clear actions (clearing the library keeps imported My Farms routes). The stale future-VPS contribution section and the route-publish gate were removed.
+- **Empty route library:** no community routes are bundled; the library starts empty and is populated only by pasted route text. The bulk **Library** button was removed; sharing is per route via My Farms **Export**. A one-time upgrade cleanup removes the example entries seeded by the earlier test build and leaves user-imported routes alone.
+
+- **Waypoint preview:** routes now draw a thicker connected path plus a dotted trace and larger coloured markers, so the preview is not just isolated dots on a black panel.
+- **Recorded-route difficulty fix:** recorded farms now persist the levels of the mobs actually killed, and difficulty uses route NPC/kill evidence before explicit ranges and nearby observations. It no longer falls back to the whole-zone maximum, which could label a low-level Durotar camp Hard. No evidence now means Unknown.
+- **Routes / Farms:** **Navigate** was replaced by **Add Farm**. A recorded route whose My Farms copy was removed can be re-added under its original id, with its mob-level evidence persisted. **Add current** is hidden for saved/generated/recorded routes. Stopping a session now clears the arrow, minimap route and world-map pins/polyline.
+- **Farm HUD:** GPH and EPH are at the top and show the **current** rate — recording, current farming session, or a hidden current session that tracks live money, all looted items and XP outside a farm; with no activity it decays to zero rather than showing a stale all-time average, and its duration is excluded from Characters/Statistics time farmed. Added a **Record** button and red record indicator; stopping opens the recording review. Start/Open/Record fill the same width as the XP bar in both expanded and collapsed layouts.
+- **Statistics:** added separate **Farming GPH/EPH** (completed loops only, so AFK/partial sessions do not drag rates down) and **General GPH/EPH** (all tracked sessions).
+- **Scrollbars:** FarmSense scroll frames now hide their bar when content fits and show it only when needed; the required bars remain mouse-wheel usable.
+- **Characters:** Gold carried refreshes on `PLAYER_MONEY` and whenever the tab redraws; the current character always uses the live purse, duplicate legacy character keys are merged so an older snapshot’s gold/stats are not hidden, and the detail is capped at the top 3 farms and 3 recent sessions, with wider timer columns and no unnecessary scrollbar.
+- **Settings:** reorganized into a two-column grouped layout (Tracking/Navigation/Display left; Sharing & Privacy/Pricing/Data right); destructive data actions are separated from ordinary toggles.
+- **Auctionator freshness:** market reads use the public API at request time with a short in-memory cache, invalidate on auction-house show and via Refresh prices; no market values are baked into saved data. Historical session values remain labelled estimates.
+- **Route pins:** previewed routes show numbered map pins matching the Routes point list; recorded farms preserve all recorded nav points when moved to My Farms.
+- **Skinning:** fixed zero-skinning records by accepting all Skinning ranks, corpse-typed loot sources and source-GUID fallbacks; skinning is now independent of ordinary loot-window tracking.
+- **UI fixes:** sharing text panels have an always-visible close X and a footer-safe text area; Farms' Favourite button, row insets and scrolling Characters/Farms panels no longer overlap their scrollbars.
+- Docs: added [docs/SHARING.md](SHARING.md) with the format, limits, privacy model, performance fields and manual sharing workflow, [docs/TEST_CHECKLIST_3.7.0.md](TEST_CHECKLIST_3.7.0.md) for the current UI, and [docs/ROUTE_SUGGESTIONS.md](ROUTE_SUGGESTIONS.md) for the evidence-gated My Farms suggestion notes.
+- Tests: 48 TOC files, 430 behaviour checks, 219 sharing/privacy/UI checks, 18 difficulty checks, 16 suggestion checks, 21 migration, 9 audit.
+
+## 3.5.0 — testing feedback: readability, route sanity and icons
+
+- **Statistics / Farms:** compact `g/h` rates and auto-shrinking stat-card values stop Gold/Hour from overflowing its panel. Difficulty uses inclusive tiers (2+ below = Easy, within 1 = Normal, 2+ above = Hard), judged by the highest mob in the camp with a level-range fallback. Average kills and duration now use completed loops only; all-run averages are retained separately.
+- **My Farms:** the selected row gets a visible background and left accent bar; the Favourite star is aligned with the farm header and uses a real icon; the old text detail block and named-route list are replaced by a recent-runs table (date, duration, kills, route, gold, full/partial). Detail actions are exactly Favourite, Start Session, Map, Record and Remove; Navigate was removed.
+- **HUD:** Gold/Hour and XP/Hour stay visible while idle, refresh on recording/session start and on a two-second timer, and use a compact rate format that cannot overflow the column.
+- **Routes and map:** waypoint detection defaults to 90 yards (roughly +30) and migrates existing 60-yard settings once. Generated routes cluster resource points into a 6% grid capped at 12 waypoints instead of touching every node; saved loops collapse points within ~45 yards. World-map dots/lines and minimap dots/rim marker are smaller.
+- **Observations:** area rows and the View button open a raised resource overview with summary cards, a resource-mix chart and material/node tables.
+- **Icons:** fixed every texture path that Lua 5.1 silently corrupted by dropping a single backslash (the source of empty-square icons in Routes and elsewhere); item icons fall back to the question-mark icon and the favourite toggle uses a star texture.
+- Tests: 44 TOC files, 328 behaviour checks, 21 migration, 9 audit.
+
+## 3.4.0 — fresh data, streamlined settings and OpenMap
+
+- Removed the bundled seed dataset and seed import code. A first-load purge removes seed-tagged records from older builds so the first test farm starts clean.
+- Settings streamlined: removed seed/auto-suggestion/import/reference controls; added one explicit **Privacy and data contribution** opt-in (default off) with local-only path/transit/POI samples and clear/opt-out actions.
+- Auto suggestions are disabled by default while Discover is parked.
+- Added optional **OpenMap** integration using only its public API: route points are projected through `WorldFromMap`/`MapFromWorld` onto the stitched map, with an overlay layer above OpenMap art and a Blizzard-canvas fallback.
+- Kill attribution fix retained: only the current, non-tap-denied target counts; `/fs forget <mob>` removes an old false record.
+- Tests: 44 TOC files, 300 behaviour checks, 21 migration, 9 audit.
+
+
+## 3.3.0 — Farms/Routes/Observations focus
+
+- Discover and Demand tabs removed from the active UI until Farms, Routes and Observations are proven. Their engine/data files remain parked and are not loaded as tabs.
+- Active tab order: Farms, Routes, Observations, Characters, Statistics, Settings, Help.
+- Observations area rows now open a collected-resources pane (mobs, materials, nodes, fishing/skinning) instead of routing directly.
+- Farms rebuilt around visual farm stats: average kills/run, average gold/hour, difficulty (player level vs observed mob level), average duration, top materials, favourite star/pinning, difficulty filter and profit/duration/difficulty ordering.
+- Mob observations now retain multiple deduplicated kill points per mob instead of a single averaged point, fixing Boar and Boar Meat point updates.
+- Waypoint detection default raised to 30 yards (configurable 12–50).
+- One Record button replaces Record Walk/Current Spot: snapshots at a configurable interval (default 60s), records kills/loot/nodes/fishing/skinning, shows an overview, and saves a recorded farm with the overview.
+- HUD: Start/Open above the XP bar; compact collapse button showing timer, GPH, XP/hour and the XP bar only.
+- World-map route preview gets an overlay-layer fallback and refresh improvements; minimap preview retained.
+- Auto suggestions disabled by default while Discover is parked; old auto-created farms/routes are cleaned once.
+- Tests: 45 TOC files, 304 behaviour checks, 21 migration, 9 audit.
+
+
+## 3.2.0 — farming companion interaction pass
+
+- **Farm HUD:** GPH in gold/silver/copper and XP/hour; last-run rates persist when no farm/navigation is active; total gold carried; XP bar and approximate time-to-level; Start/Open above the bar; collapsible compact mode with timer/GPH/XP/hour/bar only.
+- **Routes:** simple Mobs/Reagents/Nodes types + search, multi-select targets, combined de-duplicated route, nearest-player start, nearest-neighbour + 2-opt ordering, larger generated-farm loop area, world-map preview and minimap preview.
+- **Recording:** one Record button replaces Record walk/Current spot; route snapshots at the configurable interval (default 60s); captures kills, loot/items, nodes, fishing and skinning; overview before Save to Farms; recorded farm overview.
+- **Farms:** auto suggestions no longer enter Farms/Routes; only Discover/Demand saves or Routes-generated farms do. One-time cleanup of old auto data and Settings clear action.
+- **Demand:** per-region source list with Route actions; Rank by guide demand, unit value or guide-route value using Auctionator/vendor data.
+- **Tab order:** Farms, Discover, Demand, Routes, Observations, Characters, Statistics, Settings, Help.
+- **Characters:** selected-row highlight.
+- **Statistics:** earnings breakdown, 14-day value chart, top-material icons and per-farm/per-route bars.
+- **Discover:** region filter and explicit no-data/import guidance.
+- **Settings:** import from loaded GatherLite SavedVariables / packaged seed; optional local-only dev collection for paths, transit/POI and vehicle data.
+- **Docs/tests:** 47 TOC files, 304 behaviour checks, 21 migration, 9 audit.
+
+## 3.1.0 — observations, visual UI, seeded data and area routes
+
+- **UI:** dark theme now has an opaque custom search field and dark scrollbar; WoW theme has an explicit opaque panel fill so the game world no longer shows through.
+- **Observations tab** replaces Gathering: local journal of kills/loot/nodes/skinning/fishing/sessions, cards, zone summary and live tracking toggles.
+- **Routes:** area → type → target builder over collected data (Durotar/Barrens first, then other areas); generates a farm + loop and adds both to Farms/Routes. Stable ids prevent duplicate generation. Walk recording and point editing remain.
+- **Auto suggestions:** repeated observations cluster into stable Auto farms/routes shown in Farms, Discover and Routes; per-observation dedupe, dismiss support, and a Settings switch that truly hides/stops them.
+- **Seeded player data:** `Data/SeededObservations.lua` built only from the player's GatherLite SavedVariables (`predefined == false`) and the player's own FarmSense mob/fish/skinning records. GatherLite's built-in database is not used. 187 nodes, 2 fishing records, 10 skinning records and 13 mob observations, provenance-tagged and idempotent.
+- **HUD:** XP fix across level-ups, cash display, and loot value using Auctionator when present/enabled or vendor fallback; session route-name bug fixed.
+- **Characters:** visual cards, class icons and fallback population; refreshed on player/session events.
+- **Statistics:** stat cards, per-farm/per-route bars and recent-session rows instead of a wall of text.
+- **Minimap:** proper launcher icon, border, highlight, left-click toggle and right-click Settings.
+- **Icons:** item/node icons in Discover, Demand and Farms; current-target portrait for matching kill rows; no arbitrary NPC portrait is invented.
+- Tests: 45 TOC files, 245 behaviour checks, 21 migration checks, 9 audit checks.
+
+## 3.0.0 — full rebuild
+
+- Fresh modular addon tree; no code from the broken/scaffold attempts.
+- Removed every obsolete navigation integration, settings key, command and file.
+- Native navigation: own arrow, minimap rim/route projection, world-map polyline, approach→loop state machine, pause/return, anti-thrash advancement, manual Next.
+- Local movement graph + A* with explicit explore fallback; no claim of road-mesh routing.
+- Account-wide reference catalogue derived from QuestieDB/WoWForeverLibs; observed farms from own data.
+- Passive tracking: loot windows, kills, XP, cash, mobs, ore/herbs, skinning, fishing, node revisit intervals.
+- Per-character sessions/stats and account-wide history/characters.
+- Discover with level/faction/profession/resource filters, quality labels, documented estimates, vendor/market valuation.
+- Farms, Routes, Gathering, Characters, Statistics, Settings, Help tabs; every control wired.
+- SavedVariables schema 4 with migration from v2/v3 including legacy saved-farm ids.
+- **Demand** tab from the supplied profession-material workbook: 95 research rows, 73 aggregated materials, 15 rare/cooldown notes, profession/source/routable filters, known-node/farm/fishing resolution, saved-loop creation, and guide-quantity vs live-demand labelling.
+- Optional Auctionator/QuestieDB/Forever-data adapters; core works without them.
+- Headless test suite, TOC load test, migration test, static protected-action audit.
