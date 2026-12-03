@@ -1,6 +1,6 @@
 # FarmSense
 
-**Farming, gathering and gold companion for World of Warcraft: Forever.**
+**Farming, gathering and gold companion for World of Warcraft: Forever.** - Tested on Horde only
 
 FarmSense is a standalone addon that records what the client already exposes and turns it into useful farming information: saved farms, generated routes, live gold/XP rates, observations, character snapshots and a local finance tracker.
 
