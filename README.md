@@ -1,10 +1,21 @@
 # FarmSense
 
-**Farming, gathering and gold companion for World of Warcraft: Forever.** - Tested on Horde only
+**Farming, gathering and gold companion for World of Warcraft: Forever.**
 
-FarmSense is a standalone addon that records what the client already exposes and turns it into useful farming information: saved farms, generated routes, live gold/XP rates, observations, character snapshots and a local finance tracker.
+*In-game testing so far: Horde only. Alliance data and faction filtering are
+present, but Alliance has not been tested in-game yet.*
 
-It does **not** automate movement, combat, looting or the auction house, and it has **no server or network connection**.
+FarmSense is a standalone addon that records what the client already exposes and
+turns it into useful farming information: saved farms, generated routes, live
+gold/XP rates, observations, character snapshots and a local finance tracker.
+
+It does **not** automate movement, combat, looting or the auction house, and it
+has **no server or network connection**.
+
+Auctionator is optional and adds live market prices. QuestieDB/Questie and
+LibForeverData/WoWForeverLibs add optional NPC/object enrichment, and OpenMap
+adds stitched-map projection for route previews. None of them are required:
+FarmSense uses its bundled reference data and vendor prices without them.
 
 `Interface 16001` · `Lua 5.1` · `v3.7.0` · `GPL-3.0`
 
