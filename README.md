@@ -46,7 +46,7 @@ If you get a Lua error, run `/console scriptErrors 1` and send the error text.
 
 ### Farm HUD
 
-Current gold/hour, XP/hour, gold carried and an XP-to-level bar. It shows the **current** rate, not a stale all-time average, and keeps the last run visible when navigation is off.
+Current gold/hour, XP/hour, gold carried and an XP-to-level bar. It shows the **current** rate, not a stale all-time average, and keeps the last run visible when navigation is off. Farm and Recorded routs also provde useful gold/hour, xp/hour projections.
 
 ![FarmSense HUD](screenshots/01-hud.png)
 
