@@ -1,29 +1,35 @@
 # FarmSense
 
-**Farming, gathering and gold companion for World of Warcraft: Forever.**
+**Farming helper, gold tracker and market-trend advisor for World of Warcraft: Forever.**
 
-*In-game testing so far: Horde only. Alliance data and faction filtering are
-present, but Alliance has not been tested in-game yet.*
+*In-game testing so far: Horde only, on one account. 4.0 is a
+ground-up rebuild, so expect some rough edges. Alliance has not been tested
+in-game yet.*
 
-FarmSense is a standalone addon that records what the client already exposes and
-turns it into useful farming information: saved farms, generated routes, live
-gold/XP rates, observations, character snapshots and a local finance tracker.
+FarmSense watches what you loot, kill, gather and spend, and answers three
+questions:
+
+1. **What am I earning right now?** Live gold/hour and XP/hour on the HUD, with
+   a loot log of your latest pickups.
+2. **Where does my gold come from, and where does it go?** Every session, item,
+   mob, node, pickpocket and gold change, for one character or all of them.
+3. **What should I farm, and when should I sell?** Your own measured farms and
+   mobs, ranked at today's auction prices, with price trends and signals.
 
 It does **not** automate movement, combat, looting or the auction house, and it
 has **no server or network connection**.
 
-Auctionator is optional and adds live market prices. QuestieDB/Questie and
-LibForeverData/WoWForeverLibs add optional NPC/object enrichment, and OpenMap
-adds stitched-map projection for route previews. None of them are required:
-FarmSense uses its bundled reference data and vendor prices without them.
+Auctionator is optional and adds auction prices and market trends. OpenMap is
+optional and adds stitched-map route drawing. Without them FarmSense uses vendor
+prices and the Blizzard map.
 
-`Interface 16001` · `Lua 5.1` · `v3.7.0` · `GPL-3.0`
+`Interface 16001` · `Lua 5.1` · `v4.0.0` · `GPL-3.0`
 
 ---
 
 ## Install
 
-1. Download the latest **`FarmSense-3.7.0.zip`** from [Releases](../../releases).
+1. Download the latest **`FarmSense-4.0.0.zip`** from [Releases](../../releases).
 2. Close World of Warcraft.
 3. Unzip the download.
 4. Copy the **`FarmSense`** folder into:
@@ -35,21 +41,37 @@ FarmSense uses its bundled reference data and vendor prices without them.
    `FarmSense.toc` must be directly inside that folder.
 5. Start the client and type **`/fs`**.
 
-Auctionator is optional. If it is installed, FarmSense uses its live market prices; otherwise it falls back to vendor prices.
+**Upgrading from 3.x:** your data is converted automatically on first login
+(sessions, farms, mobs, gathering nodes, price history, gold history and
+characters). The old data is kept inside the saved file for 60 days and can be
+deleted from Settings. Replace the whole folder; 3.x files are not used any more.
 
 If you get a Lua error, run `/console scriptErrors 1` and send the error text.
 
 ---
 
-## What it does
+## What's new in 4.0
 
-- **Farms** — keep the farms you save, record or generate, with difficulty, gold/hour, XP/hour, materials and recent runs.
-- **Routes** — build a route from an area, choose Mobs / Reagents / Nodes, generate a loop, preview it on the map and minimap, record your own walk.
-- **Observations** — confirm what is being tracked: kills, loot, nodes, skinning, fishing and area totals.
-- **Characters** — per-character sessions and gold snapshots that stay separate when you switch characters.
-- **Statistics** — a farming dashboard plus **Gold**, **Routes**, **Prices**, **Projected** and **Actual** finance tabs.
-- **Farm HUD** — current gold/hour, XP/hour, gold carried, XP bar and Start / Open / Record.
-- **Sharing** — optional local, copy/paste route and performance export. Nothing is uploaded automatically.
+- **A HUD that feels like a HUD.** Big gold/hour and XP/hour, a faint live
+  graph of your rate behind the text, a loot log that is always on, and
+  controls that only appear on hover. Drag the corner to resize it.
+- **Idle reset.** After 3 minutes with no loot, coin, XP or kills, the live
+  rates drop to zero and the run is saved as an automatic session. Your
+  numbers reflect what you are doing now, not an hour ago.
+- **Pickpocketing has its own stats.** Attempts, success rate, coin, items,
+  lockboxes and best targets, kept apart from mob loot.
+- **A minimap icon you can actually see.** It now uses LibDBIcon, so it shows
+  on square and reskinned minimaps and in button collectors.
+- **Routes drawn live.** Recording draws your path on the minimap as you walk.
+  Farming a saved route draws it on the minimap and world map, and it clears
+  when you stop.
+- **Market trends.** One Auctionator price per item per scan day builds a
+  history: risers, fallers, and Farm / Sell / Hold signals.
+- **A finance ledger.** Every gold change is sorted: loot, pickpocket, quests,
+  vendor, auction house, mail, repairs, flights, training and trade. Auction
+  sales, purchases and expiries come from mailbox invoices.
+- **Every character in one place.** Gold, bags, bank and net worth for each
+  character, and every page can show one character or all of them.
 
 ---
 
@@ -57,71 +79,122 @@ If you get a Lua error, run `/console scriptErrors 1` and send the error text.
 
 ### Farm HUD
 
-Current gold/hour, XP/hour, gold carried and an XP-to-level bar. It shows the **current** rate, not a stale all-time average, and keeps the last run visible when navigation is off. Farm and Recorded routs also provde useful gold/hour, xp/hour projections.
+Gold/hour (coin and items valued at today's prices), XP/hour, session timer and
+the last few things you picked up, tagged by source (pickpocket, lockbox,
+skinning, node, fishing). The faint line behind it is your gold/hour over the
+last 10 minutes. Hover for Start, Record, Pause and Open; right-click for
+options.
 
-![FarmSense HUD](screenshots/01-hud.png)
+![Farm HUD](screenshots/01-hud.png)
 
-### Farms
+### Dashboard
 
-Your saved, recorded and generated farms. The detail shows difficulty, full-loop averages, a current Auctionator-priced estimate, top materials and recent runs. Sort by Recent, Profit, **Current**, Duration or Difficulty.
+What you earned, gold/hour, XP/hour, time tracked, kills and net gold change for
+the chosen period, earnings by day, where the money came from, your best farm
+right now, top items and recent sessions.
 
-![Farms tab](screenshots/02-farms.png)
+![Dashboard](screenshots/02-dashboard.png)
 
-### Routes
+### Sessions
 
-Choose an area, then a type and target. FarmSense generates one farm and loop containing all selected targets. The point list can be edited, previewed on the world map and minimap, and re-added to Farms.
+Every run, including the automatic ones recorded while you just play. Select a
+session to see its loot, kills and pickpocketing.
 
-![Routes tab](screenshots/03-routes.png)
+![Sessions](screenshots/03-sessions.png)
 
-### Observations
+### Farms & Routes
 
-The tracking confirmation screen: kills, loot windows, nodes, fishing, skinning, areas and recent activity. The toggles here are the same settings used by the collector.
+Your recorded and imported routes, ranked by gold/hour at today's prices, with
+runs, XP/hour, loop time and loot per hour. Start farming, preview it on the
+map, export it to a friend or make an Auctionator shopping list. Below, mobs
+you've killed are ranked by estimated gold/hour so you can see what's worth a
+route.
 
-![Observations tab](screenshots/04-observations.png)
+![Farms & Routes](screenshots/04-farms.png)
 
-### Statistics — Gold, Routes, Prices, Projected and Actual
+### Market
 
-The farming dashboard is the **Overview**. The finance tabs are:
+Price history from your Auctionator scans. Signals, rising, falling, what's in
+your bags and bank, what you can farm and your watchlist. Pick an item for its
+chart and where you get it.
 
-- **Gold** — carried gold over time, change/high/low and per-character snapshots.
-- **Routes** — saved farms ranked by current Auctionator-priced GPH vs historical GPH.
-- **Prices** — searchable item price history captured automatically as you pick items up.
-- **Projected** — the Auctionator value of each item when it was looted, with by-item and recently-picked-up lists.
-- **Actual** — real cash received from the mailbox and vendors, with source tags.
+![Market](screenshots/05-market.png)
 
-![Statistics — Prices](screenshots/05-statistics-prices.png)
+### Loot & Mobs
 
-### Settings
+Items with quantity, per hour, unit price and price source. Mob drop rates,
+value and XP per kill. Pickpocketing and gathering on their own tabs.
 
-Tracking toggles, navigation, display, Sharing & Privacy, Auctionator pricing, price-history intervals/retention and data maintenance. Everything is local.
+![Loot & Mobs](screenshots/06-loot.png)
 
-![Settings tab](screenshots/07-settings.png)
+![Pickpocketing](screenshots/07-pickpocket.png)
 
-### Help
+### Finance
 
-Every screen has an in-game explanation: data provenance, what the addon reads, navigation limits, finance definitions, commands and a test checklist.
+Income and spending by category, auction sales after the cut, and gold held
+across characters, with income by day.
 
-![Help tab](screenshots/06-help.png)
+![Finance](screenshots/08-finance.png)
+
+### Characters
+
+Every character on the account: gold, net worth, professions, time farmed,
+earnings and most valuable items.
+
+![Characters](screenshots/09-characters.png)
+
+Settings and Help are in the window too: every option, and how each number is
+worked out.
 
 ---
 
 ## How it works
 
-FarmSense combines two kinds of data:
+FarmSense uses only what you see in game. There is no bundled database:
+suggestions and rates come from what **you** have looted, killed and scanned.
 
-1. **Bundled reference data** — farm spawn clusters, NPC levels and drop chances imported from QuestieDB 1.1.3 (Forever) and WoWForeverLibs / LibForeverData 2026.11.2. Static facts are labelled `REFERENCE`.
-2. **Your own observations** — loot windows, `UNIT_DIED`, target/nameplate identity, XP and money events, profession APIs, read-only map data and your own movement samples. Your data is labelled `OBSERVED`.
+- **Loot** is confirmed by the client's own loot chat lines, with the loot window
+  supplying the source (mob, pickpocket, skinning, gathering, fishing, lockbox
+  or other). Quest rewards and purchases are not counted as farming. Nothing is
+  counted twice.
+- **Kills and XP** come from the target dying, the "dies, you gain experience"
+  line, or looting a corpse, matched so one kill counts once.
+- **Pickpocketing** counts only when you actually cast Pick Pocket.
+- **Prices:** vendor prices from the client; auction prices from Auctionator's
+  public API, net of the auction cut. An item is valued at whichever is better
+  while the auction price is fresh (you can change this in Settings).
+- **Gold changes** are classified by what was open at the time (merchant, mail,
+  auction house, trainer, flight master, trade) and by the loot you just picked
+  up.
 
-The addon reads only what the client exposes. It does **not** parse the combat log or chat, does **not** send data anywhere, and has **no server or telemetry**. Saved data stays in `FarmSenseDB` and `FarmSenseCharDB` in your `WTF` folder.
+### Sessions
 
-Navigation is FarmSense's own arrow, minimap marker/route and world-map line. It never moves the character, casts, interacts or uses Blizzard's protected waypoint APIs.
+- **Live** (automatic): starts with your first gain and resets after 3 minutes
+  idle (configurable).
+- **Farming:** press Start, optionally on a saved route. The HUD points to the
+  next waypoint and counts loops. Idle time pauses the session instead of
+  ending it.
+- **Recording:** press Record and walk your loop. Stopping saves it as a farm
+  whose stats are the session you just ran.
 
-### Finance, in plain terms
+### Honest limits
 
-- **Projected sales** are automatic: each item you loot is valued at the Auctionator price at that moment (net of the auction cut, vendor fallback). This is an estimate, not cash and not proof of a sale.
-- **Actual sales** are real cash: mailbox gold (auction proceeds, player gifts, COD) and vendor sales. Mailbox gold is kept out of farming GPH because it cannot be tied to a specific item or quantity; vendor sales remain part of the farming rate.
-- A listed stack is **not** assumed sold in bulk. Only collected actual gold counts.
-- Auctionator is optional. Without it, values fall back to vendor prices and the price/estimate views stay empty or vendor-based.
+- Market trends are only as good as your scans. Scan with Auctionator now and
+  then; one scan a day is enough to build a history.
+- Gold/hour on a farm is what **you** measured there. A farm you ran once for
+  two minutes will show a rough number.
+- The client gives no respawn timers, guaranteed drop rates or live auction
+  quantities, so FarmSense doesn't show them.
+
+---
+
+## Sharing routes
+
+**Farms > Export** gives a text block (`FARMSENSE-ROUTE 2`) to paste to a
+friend; **Import** reads it (3.x `FARMSENSE-ROUTE 1` text works too). The text is
+treated as data only, and updates to a route you already have are never applied
+without asking. The author shows as Anonymous unless you set an alias in
+Settings.
 
 ---
 
@@ -130,22 +203,23 @@ Navigation is FarmSense's own arrow, minimap marker/route and world-map line. It
 | Command | What it does |
 |---|---|
 | `/fs` | Open or close FarmSense |
-| `/fs show` / `/fs hide` | Show or hide the window |
-| `/fs nav <farm id or name>` | Start navigation to a farm |
-| `/fs start [farm id or name]` | Start a session |
-| `/fs stop` | Stop the session |
-| `/fs stopnav` | Stop navigation |
-| `/fs status` | Print session/navigation status |
-| `/fs forget <mob name or id>` | Remove a false observed mob |
+| `/fs hud` | Show or hide the HUD |
+| `/fs start` / `/fs stop` | Start or stop a farming session |
+| `/fs pause` | Pause or resume |
+| `/fs record` | Start or stop recording a route |
+| `/fs reset` | Reset the live rates |
+| `/fs config` | Open Settings |
 | `/fs debug` | Toggle debug messages |
-| `/fs help` | Command list |
 
 ---
 
 ## Good to know
 
-- Built for **WoW Forever** (`wowf` / `camelot`), Interface **16001**. It is not an official Blizzard addon.
-- No live respawn timers, guaranteed drop rates or live auction quantities exist in the client. FarmSense reports what it observed and says when it does not know.
-- Optional integrations: **Auctionator** (market prices), **QuestieDB** (NPC enrichment), **LibForeverData / WoWForeverLibs** (name enrichment), **OpenMap** (stitched map projection).
+- Built for **WoW Forever** (`camelot`), Interface **16001**. It is not an
+  official Blizzard addon.
+- Everything is saved locally in `FarmSenseDB` and `FarmSenseCharDB` in your
+  `WTF` folder. No data leaves your computer.
+- Fonts: Geist and Geist Mono (SIL Open Font License). See
+  [NOTICE.md](FarmSense/NOTICE.md).
 - Licence: **GPL-3.0-only**. See [LICENSE](LICENSE).
 - Changes: [CHANGELOG.md](CHANGELOG.md).

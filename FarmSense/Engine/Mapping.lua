@@ -1,157 +1,165 @@
--- FarmSense: coordinate conversion and minimap/world-map projection.
---
--- Route coordinates are uiMap percent (0-100). Same-map world distance is
--- derived from the client's map size; east/north deltas are computed directly
--- from percent deltas, so the minimap arrow does not depend on the client's
--- world-axis convention. Different maps are never treated as metres apart.
+-- FarmSense: map maths. Points are { map = uiMapID, x = 0..1, y = 0..1 }.
 local ADDON, ns = ...
-local U = ns.Util
 local C = ns.Compat
+local M = ns:Module("Mapping")
 
-local M = {}
-ns.Mapping = M
+local sqrt, sin, cos, atan2, abs = math.sqrt, math.sin, math.cos, math.atan2, math.abs
 
-function M:Init() end
-
-function M:MapSize(mapID)
-  local w, h = C.GetMapWorldSize(mapID)
-  if w and h and w > 0 and h > 0 then return w, h end
-  return nil, nil
+function M:Player()
+  local x, y, map = C.PlayerPos()
+  if not x then return nil end
+  return { map = map, x = x, y = y }
 end
 
--- East/north delta in world yards between two points on the same map.
-function M:DeltaYards(mapID, x1, y1, x2, y2)
-  if not (mapID and x1 and y1 and x2 and y2) then return nil end
-  local w, h = self:MapSize(mapID)
-  if not (w and h) then return nil end
-  local east = (x2 - x1) / 100 * w
-  local north = -(y2 - y1) / 100 * h
-  return east, north
+-- East/south offset in yards from a to b. Works across maps that share a
+-- continent by going through world coordinates.
+function M:Delta(a, b)
+  if not (a and b) then return nil end
+  if a.map == b.map then
+    local w, h = C.MapSize(a.map)
+    if not w then return nil end
+    return (b.x - a.x) * w, (b.y - a.y) * h
+  end
+  local ca, ax, ay = C.WorldPos(a.map, a.x, a.y)
+  local cb, bx, by = C.WorldPos(b.map, b.x, b.y)
+  if not (ca and cb) or ca ~= cb then return nil end
+  -- World X grows north, world Y grows west.
+  return -(by - ay), -(bx - ax)
 end
 
-function M:DistanceYards(mapID, x1, y1, x2, y2)
-  local e, n = self:DeltaYards(mapID, x1, y1, x2, y2)
+function M:Yards(a, b)
+  local e, s = self:Delta(a, b)
   if not e then return nil end
-  return math.sqrt(e * e + n * n)
+  return sqrt(e * e + s * s)
 end
 
-function M:MapPercentDistance(x1, y1, x2, y2)
-  return math.sqrt(U.distance2(x1, y1, x2, y2))
+-- Bearing from a to b in radians, counter-clockwise from north (matches
+-- GetPlayerFacing).
+function M:Bearing(a, b)
+  local e, s = self:Delta(a, b)
+  if not e then return nil end
+  return atan2(-e, -s)
 end
 
--- Bearing: 0 = north, +pi/2 = west (WoW's GetPlayerFacing convention).
-function M:Bearing(east, north)
-  return math.atan2(-(east or 0), north or 0)
-end
-
-function M:WrapAngle(a)
-  a = (a or 0) % (math.pi * 2)
-  if a > math.pi then a = a - math.pi * 2 end
-  return a
-end
-
-function M:PlayerPosition(mapID)
-  return C.GetPlayerMapPosition(mapID or C.GetMapID())
-end
-
-function M:PlayerDelta(mapID, x, y)
-  if not (mapID and x and y) then return nil end
-  local px, py = self:PlayerPosition(mapID)
-  if not (px and py) then return nil, "no player position" end
-  local east, north = self:DeltaYards(mapID, px, py, x, y)
-  if not east then
-    -- No map size: use percent deltas but never call them yards.
-    local dx, dy = x - px, y - py
-    return dx, -dy, "percent"
-  end
-  return east, north, "yards"
-end
-
-function M:PointInfo(point)
-  if type(point) ~= "table" or not point.map or not point.x or not point.y then return nil end
-  local playerMap = C.GetMapID()
-  local info = { sameMap = (point.map == playerMap), map = point.map, x = point.x, y = point.y }
-  info.sameContinent = (C.GetContinentID(point.map) == C.GetContinentID(playerMap))
-  if info.sameMap then
-    local east, north, unit = self:PlayerDelta(point.map, point.x, point.y)
-    if east then
-      info.east, info.north, info.unit = east, north, unit
-      info.distance = math.sqrt(east * east + north * north)
-      info.bearing = self:Bearing(east, north)
-      local facing = C.GetPlayerFacing() or 0
-      info.angle = self:WrapAngle(info.bearing - facing)
-    end
-  end
-  return info
-end
-
--- Pure minimap projection. east/north are world-yard deltas. Returns x, y
--- offsets from the minimap centre (positive x right, positive y up), plus the
--- raw distance. Off-map points are returned with onEdge=true.
-function M:ProjectMinimap(east, north, facing, radius, half, rotate)
-  if not (radius and radius > 0 and half and half > 0) then return nil end
-  local scale = half / radius
-  local x, y = east * scale, north * scale
-  if rotate then
-    local f = facing or 0
-    local c, s = math.cos(f), math.sin(f)
-    x, y = east * c + north * s, north * c - east * s
-    x, y = x * scale, y * scale
-  end
-  local d = math.sqrt(x * x + y * y)
-  local onEdge = d > half
-  if onEdge and d > 0 then x, y = x / d * half, y / d * half end
-  return x, y, onEdge, d / scale
-end
-
-function M:GetMinimapView()
-  local radius, radiusSource = C.GetMinimapRadius()
+-- Snapshot of everything the minimap projection needs this frame.
+function M:MinimapContext()
+  if not Minimap then return nil end
+  local p = self:Player()
+  local radius = C.MinimapRadius()
+  local half = Minimap.GetWidth and (Minimap:GetWidth() or 0) / 2 or 0
+  if not (p and radius and half > 0) then return nil end
   return {
-    radius = radius, radiusSource = radiusSource,
-    half = C.GetMinimapHalf(),
-    rotate = C.IsMinimapRotating(),
-    facing = C.GetPlayerFacing() or 0,
+    player = p, radius = radius, half = half, scale = half / radius,
+    rotate = C.MinimapRotates(), facing = C.PlayerFacing(),
+    square = C.MinimapShape() == "SQUARE",
   }
 end
 
-function M:ProjectToMinimap(point)
-  if not point then return nil end
-  local info = self:PointInfo(point)
-  if not info or not info.east then return nil, info end
-  local view = self:GetMinimapView()
-  if not (view.radius and view.half) then return nil, info end
-  local x, y, onEdge = self:ProjectMinimap(info.east, info.north, view.facing, view.radius, view.half, view.rotate)
-  return { x = x, y = y, onEdge = onEdge, info = info, view = view }, info
+-- Pixel offset from the minimap centre for a point.
+function M:ToMinimap(pt, ctx)
+  local e, s = self:Delta(ctx.player, pt)
+  if not e then return nil end
+  local x, y = e * ctx.scale, -s * ctx.scale
+  if ctx.rotate then
+    local f = ctx.facing
+    x, y = x * cos(f) + y * sin(f), -x * sin(f) + y * cos(f)
+  end
+  return x, y
 end
 
--- World-map canvas coordinates. Canvas width/height are in UI pixels.
-function M:CanvasPosition(point, width, height)
-  if not (point and point.x and point.y and width and height) then return nil end
-  return (point.x / 100) * width, -(point.y / 100) * height
-end
-
-function M:SegmentsCanvas(points, width, height)
-  if type(points) ~= "table" or #points < 2 or not width or not height then return nil end
-  local segs, prev = {}, nil
-  for _, p in ipairs(points) do
-    if p and p.x and p.y then
-      local x, y = self:CanvasPosition(p, width, height)
-      if prev then
-        local dx, dy = x - prev.x, y - prev.y
-        segs[#segs + 1] = { x1 = prev.x, y1 = prev.y, x2 = x, y2 = y, len = math.sqrt(dx * dx + dy * dy) }
+-- Clip segment (x1,y1)-(x2,y2) to the minimap shape. Returns the clipped
+-- segment or nil when it lies entirely outside.
+function M:ClipToMinimap(x1, y1, x2, y2, ctx, margin)
+  local r = ctx.half - (margin or 2)
+  local dx, dy = x2 - x1, y2 - y1
+  if ctx.square then
+    local t0, t1 = 0, 1
+    local p = { -dx, dx, -dy, dy }
+    local q = { x1 + r, r - x1, y1 + r, r - y1 }
+    for i = 1, 4 do
+      if p[i] == 0 then
+        if q[i] < 0 then return nil end
+      else
+        local t = q[i] / p[i]
+        if p[i] < 0 then if t > t1 then return nil elseif t > t0 then t0 = t end
+        else if t < t0 then return nil elseif t < t1 then t1 = t end end
       end
-      prev = { x = x, y = y }
     end
+    return x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy
   end
-  return #segs > 0 and segs or nil
+  -- Circle: solve |p1 + t d| = r.
+  local a = dx * dx + dy * dy
+  local b = 2 * (x1 * dx + y1 * dy)
+  local c = x1 * x1 + y1 * y1 - r * r
+  if a == 0 then if c <= 0 then return x1, y1, x2, y2 end return nil end
+  local disc = b * b - 4 * a * c
+  if disc < 0 then return nil end
+  local sq = sqrt(disc)
+  local t0, t1 = (-b - sq) / (2 * a), (-b + sq) / (2 * a)
+  if t1 < 0 or t0 > 1 then return nil end
+  t0, t1 = math.max(0, t0), math.min(1, t1)
+  return x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy
 end
 
-function M:GetStatus()
-  local view = self:GetMinimapView()
-  return {
-    map = C.GetMapID(), mapName = C.GetMapName(C.GetMapID() or 0),
-    minimapRadius = view.radius, minimapRadiusSource = view.radiusSource,
-    minimapHalf = view.half, rotating = view.rotate,
-    canProject = (view.radius ~= nil and view.half ~= nil),
-  }
+function M:InsideMinimap(x, y, ctx, margin)
+  local r = ctx.half - (margin or 2)
+  if ctx.square then return abs(x) <= r and abs(y) <= r end
+  return x * x + y * y <= r * r
+end
+
+-- A point translated onto another map's 0..1 space (zone -> continent etc.).
+function M:Translate(pt, toMap)
+  if pt.map == toMap then return pt.x, pt.y end
+  if not (C_Map and C_Map.GetWorldPosFromMapPos and C_Map.GetMapPosFromWorldPos and CreateVector2D) then return nil end
+  local ok, cont, world = pcall(C_Map.GetWorldPosFromMapPos, pt.map, CreateVector2D(pt.x, pt.y))
+  if not (ok and cont and world) then return nil end
+  local ok2, _, pos = pcall(C_Map.GetMapPosFromWorldPos, cont, world, toMap)
+  if not (ok2 and pos and pos.GetXY) then return nil end
+  local x, y = pos:GetXY()
+  x, y = C.Num(x), C.Num(y)
+  if not (x and y) or x < -0.1 or x > 1.1 or y < -0.1 or y > 1.1 then return nil end
+  return x, y
+end
+
+-- Length of a polyline in yards.
+function M:PathLength(points, loop)
+  local total = 0
+  for i = 2, #points do total = total + (self:Yards(points[i - 1], points[i]) or 0) end
+  if loop and #points > 2 then total = total + (self:Yards(points[#points], points[1]) or 0) end
+  return total
+end
+
+-- Douglas-Peucker simplification in yard space (same-map runs only).
+function M:Simplify(points, tolerance)
+  if #points <= 2 then return points end
+  local keep = { [1] = true, [#points] = true }
+  local function dist(p, a, b)
+    local ax, ay = 0, 0
+    local bx, by = self:Delta(a, b)
+    local px, py = self:Delta(a, p)
+    if not (bx and px) then return math.huge end
+    local len2 = bx * bx + by * by
+    if len2 == 0 then return sqrt(px * px + py * py) end
+    local t = math.max(0, math.min(1, (px * bx + py * by) / len2))
+    local cx, cy = ax + t * bx, ay + t * by
+    return sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
+  end
+  local stack = { { 1, #points } }
+  while #stack > 0 do
+    local seg = table.remove(stack)
+    local i0, i1 = seg[1], seg[2]
+    local best, bi = 0, nil
+    for i = i0 + 1, i1 - 1 do
+      local d = dist(points[i], points[i0], points[i1])
+      if d > best then best, bi = d, i end
+    end
+    if bi and best > tolerance then
+      keep[bi] = true
+      stack[#stack + 1] = { i0, bi }
+      stack[#stack + 1] = { bi, i1 }
+    end
+  end
+  local out = {}
+  for i = 1, #points do if keep[i] then out[#out + 1] = points[i] end end
+  return out
 end

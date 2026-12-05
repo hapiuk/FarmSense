@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.0.0 — rebuild
+A ground-up rebuild. 3.x data is converted automatically on first login and the old data is kept for 60 days.
+
+- **Loot tracking:** pickups are confirmed by the client's loot chat lines, with the loot window supplying the source (mob, pickpocket, skinning, gathering, fishing, lockbox, other). Quest rewards and purchases no longer count as farming. If chat is unavailable the loot window is used, and nothing is counted twice.
+- **Pickpocketing** is counted only when Pick Pocket is cast, and tracked separately: attempts, success rate, coin, items, lockboxes and lockbox contents, plus best targets.
+- **Idle reset:** after 3 minutes (configurable) with no gains the live rates reset to zero and the run is saved as an automatic session. Farming sessions pause instead.
+- **HUD redesign:** a translucent overlay rather than a mini window. Large gold/hour and XP/hour (kills/hour at max level), a faint live gold/hour graph behind the text, an always-on loot log (0–6 lines, tagged by source, fades), navigation arrow and distance, recording state, XP bar with time to level. Controls appear on hover; drag the corner to resize (width and loot lines). Compact mode, scale/opacity/background/lock, right-click menu.
+- **Minimap icon** now uses LibDBIcon, so it shows on square and reskinned minimaps (EllesmereUI) and in button collectors. It also feeds data brokers with live gold/hour.
+- **Recording:** points are dropped every 25 yards walked (not every 60 seconds), the path is drawn live on the minimap, and stopping saves a farm linked to the session you ran.
+- **Routes** are drawn on the minimap and world map only while farming, recording or previewing, and clear afterwards. Square and round minimaps are clipped correctly; minimap rotation is supported.
+- **Suggestions:** farms ranked by gold/hour at today's prices with the price lift against the 30-day average, mobs ranked by your measured value per kill and kill rate, and one-click routes built from where you killed them.
+- **Market:** one Auctionator price per item per scan day builds trends; movers, Farm/Sell/Hold signals, 90-day charts, weekday patterns, holdings across characters, AH search and shopping lists.
+- **Finance:** every gold change is classified (loot, pickpocket, quest, vendor, auction, mail, repairs, flights, training, trade); auction sales, purchases and expiries are read from mailbox invoices for real sale prices and sell-through.
+- **Characters:** bags and bank are recorded per character for net worth; all statistics can show one character or all of them. Character switches without a UI reload are handled.
+- **New look:** HapiTech dark theme with bundled Geist and Geist Mono fonts (SIL OFL). Tables size their columns to fit beside the scrollbar; card values and button labels shrink to fit; Settings is in two columns.
+- **Item tooltips** show your looted count, value, trend, best source, holdings and auction history.
+- **Sharing:** new `FARMSENSE-ROUTE 2` text format; 3.x route text still imports.
+- **Removed:** bundled reference data (56k lines) and generated suggestions from it, the Discover/Demand code and the road graph. Everything is now based on what you have actually seen.
+- **Tested:** in game on Horde only so far. Headless suite of 147 checks, plus migration of a real 3.x saved file.
+
 ## 3.7.0 — finance tabs: gold, routes, prices, projected and actual sales
 - **Statistics views:** the Statistics page now has **Overview, Gold, Routes, Prices, Projected and Actual** tabs under the existing scope/period controls. Overview is the previous farming dashboard; the other five are the gold-maker finance views.
 - **Gold over time:** carried-gold snapshots are captured on `PLAYER_MONEY`, at login and logout, and on a configurable heartbeat. The **Gold** tab shows current/change/high/low, actual cash and estimated loot cards, a carried-gold chart, a per-character snapshot table and recent per-character purse changes. The all-character chart sums each character's latest known purse so a switch does not look like lost gold.

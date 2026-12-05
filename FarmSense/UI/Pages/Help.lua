@@ -1,0 +1,101 @@
+local ADDON, ns = ...
+local U, W = ns.Util, ns.Widgets
+local Main = ns.Main
+
+local P = {
+  label = "Help",
+  order = 9,
+  filters = false,
+  subtitle = "How FarmSense works, from your first login to sharing routes.",
+}
+
+local SECTIONS = {
+  {
+    "Getting started",
+    "FarmSense tracks everything automatically from the moment you log in: loot, coin, kills and XP. The HUD shows live gold per hour and XP per hour. Open the window from the minimap icon or type /fs.",
+    "You do not need to switch anything on before you start playing.",
+  },
+  {
+    "The HUD",
+    "The HUD has five states: IDLE, LIVE, FARMING, RECORDING and PAUSED. The loot log shows your latest pickups whether or not you are farming. Right-click the HUD for lock, compact and reset options. By default, numbers value items at the better of the vendor price and the Auctionator price after the auction house cut.",
+  },
+  {
+    "Idle reset and automatic sessions",
+    "After the idle time passes with no gains, live rates reset to zero. If the run was long enough, it is saved as an automatic session. Explicit farming sessions pause instead of resetting.",
+  },
+  {
+    "Farming sessions and routes",
+    "Press Start to begin a session, optionally on a saved farm. The loop is drawn on the minimap and the world map, and the HUD points to the next waypoint. Loops are counted as you go. Routes clear when you stop.",
+    "Saved farms remember their route, waypoints and measured results.",
+  },
+  {
+    "Recording a route",
+    "Press Record, walk your loop, then press Stop near the start. The path is drawn on the minimap as you walk. It is saved as a farm, and its performance is the session you just ran.",
+  },
+  {
+    "Pickpocketing",
+    "Pick Pocket is counted only when you actually cast it. Attempts, success rate, coin, items and lockboxes are tracked separately from mob loot. Lockbox contents are counted as Lockboxes.",
+    "Pick pocket a humanoid and it shows up on the Pickpocket page.",
+  },
+  {
+    "Market and what to farm",
+    "FarmSense records one Auctionator price per item per scan day and builds trends from them. Signals are Farm (the price is high and you can get it), Sell (the price is high and you hold it) and Hold (the price is low). Farm rankings use your measured results at today's prices. Scan regularly at the auction house with Auctionator for better trends.",
+    "Signals need about a week of price samples, and item tooltips show your own numbers (looted, value, trend, best source, holdings).",
+  },
+  {
+    "Finance",
+    "Every gold change is classified: loot, pickpocket, quest, vendor, auction, mail, repairs, flights and training. Auction sales and expiries come from your mailbox invoices.",
+  },
+  {
+    "Sharing routes",
+    "Export produces text you can send to a friend. Import pastes it back in. Updates never apply silently. Your author name is Anonymous unless you set an alias in settings.",
+  },
+  {
+    "Data and privacy",
+    "All data stays in your SavedVariables. Nothing is sent anywhere. Data from 3.x was converted and a backup is kept for 60 days.",
+  },
+  {
+    "Commands",
+    "/fs opens the window; /fs hud toggles the HUD; /fs start and /fs stop control a farming session; /fs record records a route; /fs pause pauses; /fs reset resets live rates; /fs config opens settings.",
+  },
+}
+
+function P:Build(parent)
+  local sf = W.Scroll(parent, Main.CW, Main.CH)
+  sf:SetPoint("TOPLEFT", 0, 0)
+  local content = sf.content
+  local width = Main.CW - 40
+
+  local y = 0
+  for _, section in ipairs(SECTIONS) do
+    local title, text, note = section[1], section[2], section[3]
+
+    local heading = W.Heading(content, title)
+    heading:SetPoint("TOPLEFT", 0, -y)
+    heading:SetWidth(width)
+    local headingHeight = heading:GetHeight() or 0
+    if headingHeight <= 0 then headingHeight = 20 end
+    y = y + headingHeight + 6
+
+    local paragraph = W.Label(content, text, 12, W.C.text)
+    paragraph:SetPoint("TOPLEFT", 0, -y)
+    paragraph:SetWidth(width)
+    paragraph:SetWordWrap(true)
+    y = y + (paragraph:GetStringHeight() or 0) + 14
+
+    if note then
+      local noteLabel = W.Label(content, note, 11, W.C.dim)
+      noteLabel:SetPoint("TOPLEFT", 0, -y)
+      noteLabel:SetWidth(width)
+      noteLabel:SetWordWrap(true)
+      y = y + (noteLabel:GetStringHeight() or 0) + 14
+    end
+  end
+
+  sf:SetContentHeight(math.max(y, Main.CH))
+end
+
+function P:Refresh()
+end
+
+Main:Register("help", P)
