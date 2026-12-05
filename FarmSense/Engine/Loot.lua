@@ -274,6 +274,7 @@ function L:Gain(id, n, src, ctx)
   if ctx then ctx.got[id] = (ctx.got[id] or 0) + n end
   local value = ns.Prices:Unit(id)
   ns.Tracker:AddItem(id, n, src, value)
+  if src ~= "other" then ns.Spots:Earn(value * n) end
   self:CountItem(id, n, src)
   self:Feed({ id = id, n = n, src = src, value = value * n })
   ns.Prices:Sample(id)
@@ -284,6 +285,7 @@ function L:GainCoin(copper, src, ctx)
   local kind = (src == "pickpocket" or src == "box") and src or "loot"
   ns.Ledger:ExpectCoin(copper, kind)
   ns.Tracker:AddCoin(copper, kind)
+  if src ~= "other" then ns.Spots:Earn(copper) end
   if ns.db.settings.hudFeedCoin then self:Feed({ coin = copper, src = src }) end
 end
 
@@ -349,6 +351,7 @@ function L:RecordContext(ctx)
     node.last = U.now()
     for id, n in pairs(ctx.got) do node.drops[id] = (node.drops[id] or 0) + n end
     addPlace(node.places, ctx.pos, 60)
+    ns.Spots:Gather(key, ctx.pos)
     ns.Tracker:AddNode(ctx.nodeKind or "object")
     ns.Events:Emit("NODE", key, ctx)
   end
@@ -361,6 +364,7 @@ function L:PickAttempt(npcID, name)
   local m = ns.Combat:Mob(npcID, name)
   m.pp = m.pp or { n = 0, coin = 0, drops = {} }
   m.pp.a = (m.pp.a or 0) + 1
+  ns.Spots:Pick(npcID, ns.Mapping:Player())
 end
 
 -- Recent feed entries, newest first.

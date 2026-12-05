@@ -1,5 +1,24 @@
 # Changelog
 
+## 4.2.0 — suggested routes, preview panel
+- **Suggested routes:** Farms & Routes now suggests up to 5 loops in place of the mob list, each labelled with its strategy and version:
+  - **Heatmap v1:** the most valuable 40-yard spots in a zone (mobs, gathering, pickpocketing, at today's prices) joined into a loop of about the chosen length.
+  - **Replay v1:** your best 10-20 minute stretches of real play turned into a loop along the path you actually walked, with how often you have covered that ground.
+  - **Respawn v1:** one target, with the loop timed to its respawn measured from your own kill gaps (assumed 5 minutes until there are 5 gaps).
+  - A **Goal** picker aims them at any value, mob loot, pickpocketing, gathering or a single item. Strategies without enough data say what they still need.
+  - Legs over 100 yards follow paths you have walked when one exists, so routes avoid ground you never cross.
+- **New data:** a spot log (what you killed, gathered and pickpocketed in each 40-yard square, with visits and kill times) and a trail of where you walk (kept 30 days, at most 20,000 points; flights and death runs left out). Kill and gathering spots from earlier versions seed the spot log at low weight.
+- **Route preview panel:** slides out beside the window with the zone's map art, the route zoomed to fit, the start, valuable spots and where you are, plus estimate cards and why the route was suggested. Works for suggestions and saved farms. "World map" draws the route on the world map too.
+- **Saved suggestions** become farms of kind Suggested and keep their strategy and estimate.
+- **Market** opens on the All tab, now the first tab.
+- Tests: 192 checks.
+
+## 4.1.0 — navigation arrow, Polestar and Journey
+- **Navigation arrow is back:** a standalone on-screen arrow to the next waypoint while you follow a farm, with distance, point number and loop count. It turns smoothly with you, goes green as you reach a point, can be dragged, locked (right-click) and scaled, and hides when you stop.
+- **Polestar and Journey arrows (optional):** Settings > Navigation arrow chooses FarmSense's arrow, Polestar's or Journey's. The chosen addon gets the next waypoint only while you follow a farm, and the waypoint is taken back when you stop. Polestar is used through its public Nav API; Journey through its `/journey way` command, with Journey's per-waypoint chat lines held back. If the addon is missing, or Journey is running a guide, the FarmSense arrow is used and you're told once.
+- The HUD's navigation line names the addon that is guiding.
+- Tests: 167 checks.
+
 ## 4.0.0 — rebuild
 A ground-up rebuild. 3.x data is converted automatically on first login and the old data is kept for 60 days.
 

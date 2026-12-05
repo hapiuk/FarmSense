@@ -25,8 +25,15 @@ local SECTIONS = {
   },
   {
     "Farming sessions and routes",
-    "Press Start to begin a session, optionally on a saved farm. The loop is drawn on the minimap and the world map, and the HUD points to the next waypoint. Loops are counted as you go. Routes clear when you stop.",
-    "Saved farms remember their route, waypoints and measured results.",
+    "Press Start to begin a session, optionally on a saved farm. The loop is drawn on the minimap and the world map, and the arrow points to the next waypoint. Loops are counted as you go. Routes clear when you stop.",
+    "The arrow can be FarmSense's own (drag to move, right-click to lock) or, if you have them, Polestar's or Journey's. Choose in Settings > Navigation arrow. They only get waypoints while you follow a farm, and the waypoint is taken back when you stop. Journey can't take waypoints while one of its guides is running; FarmSense then uses its own arrow.",
+    "Saved farms remember their route, waypoints and measured results. Preview opens a panel beside the window with the zone map and the route.",
+  },
+  {
+    "Suggested routes",
+    "Farms & Routes suggests up to five loops, each labelled with the strategy that found it. Heatmap joins the most valuable 40-yard spots (at today's prices) into a loop of about the length set in Settings. Replay turns your best 10-20 minute stretches of real play into a loop along the path you walked. Respawn picks one target and times the loop to how fast it respawns.",
+    "They are built from where you kill, gather and pickpocket, and from a light trail of where you walk (kept 30 days). Long legs follow paths you have walked when there is one. A strategy without enough data says what it still needs. The Goal picker aims every strategy at any value, one kind of loot or a single item.",
+    "Click a suggestion to preview it, then Start farming or Save as farm. Estimates are only as good as the data behind them: check the confidence.",
   },
   {
     "Recording a route",

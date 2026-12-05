@@ -23,10 +23,10 @@ end
 function Main:Init()
   local E = ns.Events
   local function soon() Main:QueueRefresh() end
-  for _, m in ipairs({ "SESSION_SAVED", "PRICES_UPDATED", "CHARS", "FARMS", "ITEMS_LOADED", "AUCTION_SALE", "DATA_RESET", "TRACK_STATE" }) do
+  for _, m in ipairs({ "SESSION_SAVED", "PRICES_UPDATED", "CHARS", "FARMS", "ITEMS_LOADED", "AUCTION_SALE", "DATA_RESET", "TRACK_STATE", "SUGGESTIONS" }) do
     E:Listen(m, soon)
   end
-  E:Listen("SETTING", function(k) if k == "period" or k == "scope" or k == "valueMode" or k == "ahCut" then soon() end end)
+  E:Listen("SETTING", function(k) if k == "period" or k == "scope" or k == "valueMode" or k == "ahCut" or k == "navArrow" or k == "suggestGoal" then soon() end end)
 end
 
 function Main:OnLogin()
@@ -157,6 +157,8 @@ end
 function Main:Open(key)
   self:Create()
   local page = self.pages[key or ns.db.settings.lastPage] or self.list[1]
+  -- A page is "opened" when you switch to it or reopen the window on it.
+  local opened = self.current ~= page or not self.frame:IsShown()
   if self.current and self.current ~= page and self.current.frame then self.current.frame:Hide() end
   self.current = page
   ns.db.settings.lastPage = page.key
@@ -170,6 +172,7 @@ function Main:Open(key)
       ns:Print("|cffff5555%s page error:|r %s", page.label, tostring(err))
     end
   end
+  if opened and page.OnOpen then pcall(page.OnOpen, page) end
   page.frame:Show()
   self.frame:Show()
   self:PaintNav()

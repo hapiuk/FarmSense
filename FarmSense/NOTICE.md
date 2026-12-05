@@ -24,6 +24,12 @@ or redistributed. Without it FarmSense uses vendor prices.
 **OpenMap** is optional. When present, route lines are drawn on its stitched map
 through its public API.
 
+**Polestar** and **Journey** are optional and used only when you choose their
+arrow in Settings, and only while you follow a farm. Polestar is called through
+its public, versioned Nav API (`Polestar.Nav.API`). Journey is given waypoints
+through its own `/journey way` command. Neither is modified or redistributed,
+and no code from either is included.
+
 No other addon is read. There is no server, telemetry or network access.
 
 ## Protected actions

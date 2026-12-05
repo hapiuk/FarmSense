@@ -6,7 +6,8 @@ local Main = ns.Main
 local P = { label = "Farms & Routes", order = 3, filters = false, live = true,
             subtitle = "Your routes ranked by what they earn at today's prices." }
 
-local KIND = { recorded = "|cfff87171Recorded|r", built = "|cff4ade80Built|r", imported = "|cff62a9faShared|r" }
+local KIND = { recorded = "|cfff87171Recorded|r", built = "|cff4ade80Built|r", imported = "|cff62a9faShared|r",
+               suggested = "|cffa78bfaSuggested|r" }
 
 function P:Build(parent)
   local leftW = 360
@@ -38,31 +39,45 @@ function P:Build(parent)
        end })
   self.list:SetPoint("TOPLEFT", 0, -30)
 
-  local sh = W.Heading(parent, "SUGGESTED FROM YOUR KILLS", "")
+  local sh = W.Heading(parent, "SUGGESTED ROUTES", "")
   sh:SetWidth(leftW)
   sh:SetPoint("TOPLEFT", 0, -300)
-  self.sugNote = sh.note
-  self.sugs = W.Table(parent, leftW, Main.CH - 320, {
-    { key = "name", title = "Mob", text = function(r) return r.name .. " |cff6f7580" .. (r.zone or "") .. "|r" end },
-    { key = "gph", title = "Est. gold/h", width = 84, align = "RIGHT", num = true, text = function(r) return U.money(r.gph, true) end },
-    { key = "kills", title = "Kills", width = 44, align = "RIGHT", num = true, sort = function(r) return r.stats.kills end,
-      text = function(r) return U.number(r.stats.kills) end },
-  }, { sortKey = "gph", empty = "Kill a few mobs (8+) and the best ones for your level appear here.",
+  sh.note:Hide()
+  self.goalDrop = W.Dropdown(parent, 150, function() return ns.Suggest:Goals() end,
+    function() return ns.db.settings.suggestGoal end, function(v) ns.DB:Set("suggestGoal", v) end)
+  self.goalDrop:SetHeight(20)
+  self.goalDrop:SetPoint("TOPRIGHT", parent, "TOPLEFT", leftW, -298)
+  self.goalDrop:SetTip("Goal", { "What the routes aim for: any value, one kind of loot, or a single item you farm." })
+  local GC = ns.Suggest.COLORS
+  self.sugs = W.Table(parent, leftW, Main.CH - 324, {
+    { key = "name", title = "Route", text = function(r)
+        if r.need then return "|cff6f7580" .. r.need .. "|r" end
+        return r.name end },
+    { key = "label", title = "Strategy", width = 76, nosort = true, text = function(r)
+        return ("|cff%s%s|r"):format(GC[r.strategy] or "a8aeb9", r.need and ns.Suggest.NAMES[r.strategy] or r.label) end },
+    { key = "gph", title = "Est. gold/h", width = 80, align = "RIGHT", num = true, text = function(r)
+        return r.need and "" or U.money(r.gph, true) end },
+    { key = "loopSec", title = "Loop", width = 46, align = "RIGHT", num = true, text = function(r)
+        return r.need and "" or U.duration(r.loopSec) end },
+  }, { sortKey = "gph", keyOf = function(r) return r.id end,
+       empty = "Working out routes from where you've killed, gathered and walked...",
        onClick = function(r)
-         W.Confirm(("Build a farm loop through the places you killed |cffffffff%s|r?"):format(r.name), function()
-           local farm, err = ns.Routes:BuildFrom({ mobs = { r.key } }, r.name .. " loop")
-           if farm then P.selected = farm.id; Main:QueueRefresh(); ns:Print("Built \"%s\" with %d points.", farm.name, #farm.points)
-           else ns:Print(err or "Could not build a route.") end
-         end, "Build route")
+         if r.need then return end
+         if ns.Preview:Showing(r.id) then ns.Preview:Hide() else ns.Preview:ShowSuggestion(r) end
+         P.sugs.selected = ns.Preview:Showing(r.id) and r.id or nil
+         P.sugs:Render()
        end,
        onEnter = function(r, line)
-         local lines = { { "Value per kill", U.money(r.stats.valuePerKill, true) }, { "Kills measured", U.number(r.stats.kills) } }
-         if r.xph then lines[#lines + 1] = { "Est. XP/h", U.number(r.xph) } end
-         lines[#lines + 1] = r.measuredRate and "Uses your own average kill rate." or "Uses 60 kills/hour until you have more sessions."
-         lines[#lines + 1] = "Click to build a route through where you killed them."
+         if r.need then
+           W.Tip(line, ns.Suggest:Label(r.strategy), { r.need, "Keep playing normally: FarmSense records spots and your trail as you go." })
+           return
+         end
+         local lines = { { "Strategy", r.label }, { "Confidence", r.confidence }, { "Stops", tostring(r.stops) } }
+         for _, w in ipairs(r.why or {}) do lines[#lines + 1] = w end
+         lines[#lines + 1] = "Click to preview the route."
          W.Tip(line, r.name, lines)
        end })
-  self.sugs:SetPoint("TOPLEFT", 0, -320)
+  self.sugs:SetPoint("TOPLEFT", 0, -324)
 
   -- Detail.
   local d = W.Panel(parent, rightW, Main.CH - 30, W.C.panel, W.C.border)
@@ -101,8 +116,8 @@ function P:Build(parent)
   local by = -360
   self.startBtn = W.Button(d, "Start farming", 110, 24, function() P:Start() end, "primary")
   self.startBtn:SetPoint("TOPLEFT", 12, by)
-  self.mapBtn = W.Button(d, "Show on map", 92, 24, function()
-    if ns.MapDraw:Previewing() == P.selected then ns.MapDraw:ClearPreview() else ns.MapDraw:Preview(P.selected) end
+  self.mapBtn = W.Button(d, "Preview", 92, 24, function()
+    if ns.Preview:Showing(P.selected) then ns.Preview:Hide() else ns.Preview:ShowFarm(P.selected) end
     Main:QueueRefresh()
   end)
   self.mapBtn:SetPoint("LEFT", self.startBtn, "RIGHT", 6, 0)
@@ -130,7 +145,7 @@ function P:Build(parent)
   self.dNotes:SetWidth(rightW - 24)
   self.dNotes:SetWordWrap(true)
 
-  self.empty = W.Label(d, "Select a farm, record a new route, or build one from the suggestions.", 12, W.C.muted)
+  self.empty = W.Label(d, "Select a farm, record a new route, or pick a suggested route.", 12, W.C.muted)
   self.empty:SetPoint("CENTER")
   self.detailWidgets = { self.dName, self.favBtn, self.dMeta, self.dLift, self.items, self.startBtn, self.mapBtn,
     self.exportBtn, self.shopBtn, self.renameInput, self.renameBtn, self.delBtn, self.dNotes }
@@ -144,11 +159,22 @@ function P:Refresh()
   if not self.selected and self.rows[1] then self.selected = self.rows[1].farm.id end
   self.list.selected = self.selected
   self.list:Render()
-  local sugs = ns.Advisor:Mobs(30)
-  self.sugs:SetRows(sugs, true)
-  local kph, measured = ns.Advisor:KillRate()
-  self.sugNote:SetText(("at %d kills/h%s"):format(kph, measured and "" or " (default)"))
+  self.goalDrop:Refresh()
+  ns.Suggest:Refresh(false, function(list, needs) P:ShowSuggestions(list, needs) end)
   self:ShowFarm()
+end
+
+function P:ShowSuggestions(list, needs)
+  local rows = {}
+  for _, c in ipairs(list or {}) do rows[#rows + 1] = c end
+  local have = {}
+  for _, c in ipairs(rows) do have[c.strategy] = true end
+  for _, k in ipairs({ "heatmap", "replay", "respawn" }) do
+    if not have[k] and needs and needs[k] then rows[#rows + 1] = { id = "need:" .. k, strategy = k, need = needs[k], gph = -1, loopSec = 0 } end
+  end
+  self.sugs:SetRows(rows, true)
+  self.sugs.selected = (ns.Preview.data and ns.Preview.frame and ns.Preview.frame:IsShown()) and ns.Preview.data.id or nil
+  self.sugs:Render()
 end
 
 function P:ShowFarm()
@@ -164,6 +190,7 @@ function P:ShowFarm()
   local meta = { KIND[f.kind] or f.kind or "", f.zone or C.MapName(f.map), ("%d points"):format(#(f.points or {})) }
   if f.length and f.length > 0 then meta[#meta + 1] = ("%d yd loop"):format(f.length) end
   if f.levelMin then meta[#meta + 1] = ("level %d%s"):format(f.levelMin, (f.levelMax and f.levelMax ~= f.levelMin) and ("-" .. f.levelMax) or "") end
+  if f.strategy then meta[#meta + 1] = ns.Suggest:Label(f.strategy.kind) end
   if f.share and f.share.author then meta[#meta + 1] = "by " .. f.share.author .. (f.share.version and (" v" .. f.share.version) or "") end
   self.dMeta:SetText(table.concat(meta, "  ·  "))
 
@@ -200,7 +227,7 @@ function P:ShowFarm()
   local active = ns.Tracker:IsFarming() and ns.Tracker:Seg().farm == f.id
   self.startBtn:SetText(active and "Stop farming" or "Start farming")
   self.startBtn:SetEnabled(not ns.Tracker:IsRecording())
-  self.mapBtn:SetText(ns.MapDraw:Previewing() == f.id and "Hide map" or "Show on map")
+  self.mapBtn:SetText(ns.Preview:Showing(f.id) and "Hide preview" or "Preview")
   self.shopBtn:SetEnabled(ns.Prices:HasAuctionator() and next(st.items or {}) ~= nil)
   self.dNotes:SetText(f.notes or "")
 end

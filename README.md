@@ -20,16 +20,17 @@ It does **not** automate movement, combat, looting or the auction house, and it
 has **no server or network connection**.
 
 Auctionator is optional and adds auction prices and market trends. OpenMap is
-optional and adds stitched-map route drawing. Without them FarmSense uses vendor
-prices and the Blizzard map.
+optional and adds stitched-map route drawing. Polestar and Journey are optional
+and can show the way with their own arrows. Without them FarmSense uses vendor
+prices, the Blizzard map and its own arrow.
 
-`Interface 16001` · `Lua 5.1` · `v4.0.0` · `GPL-3.0`
+`Interface 16001` · `Lua 5.1` · `v4.2.0` · `GPL-3.0`
 
 ---
 
 ## Install
 
-1. Download the latest **`FarmSense-4.0.0.zip`** from [Releases](../../releases).
+1. Download the latest **`FarmSense-4.2.0.zip`** from [Releases](../../releases).
 2. Close World of Warcraft.
 3. Unzip the download.
 4. Copy the **`FarmSense`** folder into:
@@ -49,6 +50,29 @@ deleted from Settings. Replace the whole folder; 3.x files are not used any more
 If you get a Lua error, run `/console scriptErrors 1` and send the error text.
 
 ---
+
+## What's new in 4.2
+
+- **Suggested routes.** Farms & Routes suggests up to five loops, each
+  labelled with the strategy that found it:
+  - **Heatmap** joins the most valuable spots you've farmed (mobs, nodes,
+    pickpockets, at today's prices) into a loop of about the length you set.
+  - **Replay** turns your best 10–20 minute stretches of real play into a loop
+    along the path you actually walked.
+  - **Respawn** picks one target and times the loop to how fast it respawns,
+    measured from your own kills.
+
+  A Goal picker aims them at any value, mob loot, pickpocketing, gathering or
+  a single item. They're built only from what you've done, so a strategy
+  without enough data says what it still needs instead of guessing. *New and
+  barely tested in game: estimates will be rough until you've played on it
+  for a few days.*
+- **Route preview.** A panel slides out beside the window with the zone map,
+  the route, its start, the valuable spots and where you are, for suggestions
+  and saved farms alike.
+- **Navigation arrow (4.1).** An on-screen arrow to the next waypoint while you
+  follow a farm. Or, in Settings, hand the waypoints to **Polestar**'s or
+  **Journey**'s arrow instead; they only get them while you follow a farm.
 
 ## What's new in 4.0
 
@@ -111,6 +135,8 @@ you've killed are ranked by estimated gold/hour so you can see what's worth a
 route.
 
 ![Farms & Routes](screenshots/04-farms.png)
+
+*The screenshot is from 4.0; in 4.2 the lower list is the suggested routes.*
 
 ### Market
 

@@ -2,12 +2,12 @@
 ## Title: FarmSense
 ## Notes: Farming helper, loot and gold tracker, market trends and route recording for WoW Forever.
 ## Author: HapiTech
-## Version: 4.0.0
+## Version: 4.2.0
 ## Category: Economy
 ## IconTexture: Interface\Icons\INV_Misc_Bag_10_Green
 ## SavedVariables: FarmSenseDB
 ## SavedVariablesPerCharacter: FarmSenseCharDB
-## OptionalDeps: Auctionator, OpenMap
+## OptionalDeps: Auctionator, OpenMap, Polestar, Journey
 ## X-License: GPL-3.0-only
 ## X-Embeds: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0
 ## AllowLoadGameType: camelot
@@ -34,17 +34,22 @@ Engine\Loot.lua
 Engine\Combat.lua
 Engine\Characters.lua
 Engine\Stats.lua
+Engine\Spots.lua
 Engine\Routes.lua
 Engine\Recorder.lua
 Engine\Navigation.lua
+Engine\NavBridge.lua
 Engine\Sharing.lua
 Engine\Advisor.lua
+Engine\Suggest.lua
 
 UI\Widgets.lua
 UI\Charts.lua
 UI\HUD.lua
 UI\MinimapIcon.lua
 UI\MapDraw.lua
+UI\Arrow.lua
+UI\Preview.lua
 UI\Tooltip.lua
 UI\Main.lua
 UI\Pages\Dashboard.lua

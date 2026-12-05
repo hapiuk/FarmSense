@@ -35,6 +35,12 @@ DB.DEFAULTS = {
   valueMode = "best", ahCut = 5, staleDays = 10, priceSampling = true,
   -- Map
   minimapRoute = true, worldMapRoute = true, showGatherPins = false,
+  -- Navigation arrow: "farmsense", "polestar" or "journey" (falls back to
+  -- the FarmSense arrow when that addon is missing or refuses).
+  -- Suggested routes: goal ("all", "mobs", "pickpocket", "gather" or
+  -- "item:<id>") and the loop length the heatmap aims for.
+  suggestGoal = "all", suggestLoopMin = 8,
+  navArrow = "farmsense", arrowShow = true, arrowLocked = false, arrowScale = 1.0, arrowPos = false,
   -- Sharing
   shareAlias = "",
   -- Data
@@ -54,6 +60,7 @@ local function fresh()
     prices = {}, watch = {}, ledger = {}, gold = {},
     auctions = { sales = {}, buys = {}, expired = {}, seen = {} },
     farms = {}, feed = {},
+    spots = {}, trail = { pts = {}, earned = 0 },
     meta = { created = U.now() },
   }
 end

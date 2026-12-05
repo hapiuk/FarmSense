@@ -79,7 +79,9 @@ function K:Count(guid, npc, name, pos)
   if m then
     m.kills = m.kills + 1
     m.last = U.now()
-    ns.Loot.addPlace(m.places, pos or ns.Mapping:Player(), 40)
+    local where = pos or ns.Mapping:Player()
+    ns.Loot.addPlace(m.places, where, 40)
+    ns.Spots:Kill(npc or name, where)
   end
   ns.Tracker:AddKill(npc or name)
   self.recentKills[#self.recentKills + 1] = { name = name, npc = npc, at = C.GetTime(), guid = guid }

@@ -7,16 +7,21 @@ local P = { label = "Market", order = 4, filters = false,
             subtitle = "Price history from your Auctionator scans: what is up, what is down, what to farm or sell." }
 
 local FILTERS = {
+  { key = "all", label = "All" },
   { key = "signals", label = "Signals" }, { key = "rising", label = "Rising" }, { key = "falling", label = "Falling" },
   { key = "held", label = "In bags/bank" }, { key = "farmable", label = "Farmable" }, { key = "watched", label = "Watched" },
-  { key = "all", label = "All" },
 }
 local SIGNAL = { sell = "|cff4ade80Sell|r", farm = "|cff8eb0ffFarm|r", hold = "|cff8a8f99Hold|r" }
+
+-- Market always opens on All.
+function P:OnOpen()
+  self.filter = "all"
+end
 
 function P:Build(parent)
   local leftW = 430
   local rightW = Main.CW - leftW - 8
-  self.filter = "signals"
+  self.filter = "all"
   self.seg = W.Segments(parent, FILTERS, function(k) P.filter = k; P:Refresh() end, 22)
   self.seg:SetPoint("TOPLEFT", 0, 0)
   self.search = W.Input(parent, 150, 22, "Search items", function(t) P.query = t:lower(); P:Refresh() end)

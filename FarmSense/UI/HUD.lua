@@ -470,6 +470,8 @@ function H:Refresh()
   local nav = ns.Navigation:Status()
   if nav then
     navText = ("Point %d/%d  ·  %s"):format(nav.index, nav.total, nav.dist and (math.floor(nav.dist) .. " yd") or "?")
+    local via = ns.NavBridge:Using()
+    if via then navText = navText .. "  ·  " .. via end
     if nav.bearing then self.arrow:SetRotation(nav.bearing - C.PlayerFacing()); self.arrow:Show() else self.arrow:Hide() end
   elseif state == "record" then
     navText = ("|cff%sRecording|r  ·  %d points"):format(hexOf(W.C.red), #ns.Recorder:LivePoints())

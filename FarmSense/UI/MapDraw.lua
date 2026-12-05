@@ -36,7 +36,9 @@ function D:Layers()
     out[#out + 1] = { points = ns.Navigation:Points(), loop = ns.Navigation:Farm().loop ~= false, color = GOLD,
                       kind = "nav", next = ns.Navigation:Index() }
   end
-  if self.preview then
+  if self.previewPts then
+    out[#out + 1] = { points = self.previewPts, loop = true, color = TEAL, kind = "preview" }
+  elseif self.preview then
     local f = ns.Routes:Get(self.preview)
     if f then out[#out + 1] = { points = ns.Routes:Points(f), loop = f.loop ~= false, color = TEAL, kind = "preview" }
     else self.preview = nil end
@@ -45,12 +47,26 @@ function D:Layers()
 end
 
 function D:Preview(farmID)
-  self.preview = farmID
+  self.preview, self.previewPts = farmID, nil
   self:Changed()
   local f = ns.Routes:Get(farmID)
-  if f then C.OpenWorldMap(f.map) end
+  if f then self:OpenMap(f.map) end
 end
-function D:ClearPreview() self.preview = nil; self:Changed() end
+-- Unsaved points (a suggested route).
+function D:PreviewRoute(points, map)
+  self.preview, self.previewPts = "points", points
+  self:Changed()
+  self:OpenMap(map)
+end
+function D:OpenMap(map)
+  if C.InCombat() then ns:Print("The world map can't be opened from FarmSense in combat."); return end
+  if WorldMapFrame and WorldMapFrame:IsShown() then
+    if WorldMapFrame.SetMapID then pcall(WorldMapFrame.SetMapID, WorldMapFrame, map) end
+  elseif _G.OpenWorldMap then pcall(_G.OpenWorldMap, map)
+  else C.OpenWorldMap(map) end
+  self:DrawWorld()
+end
+function D:ClearPreview() self.preview, self.previewPts = nil, nil; self:Changed() end
 function D:Previewing() return self.preview end
 
 function D:Changed()

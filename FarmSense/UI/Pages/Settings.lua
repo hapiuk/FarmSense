@@ -154,6 +154,24 @@ function P:Build(parent)
   self.controls[#self.controls + 1] = iconToggle
   slider("recordSpacing", "Recording point spacing yards", 10, 60, 5, function(v) return ("%d yd"):format(v) end)
   slider("arrivalYards", "Waypoint arrival yards", 20, 100, 5, function(v) return ("%d yd"):format(v) end)
+  gap(12)
+
+  -- Navigation arrow ----------------------------------------------------
+  heading("NAVIGATION ARROW")
+  dropdown("navArrow", {
+    { "farmsense", "FarmSense arrow" },
+    { "polestar", "Polestar's arrow" },
+    { "journey", "Journey's arrow" },
+  }, "Arrow while following a farm")
+  self.navStatus = W.Label(c, "", 11, W.C.muted)
+  self.navStatus:SetPoint("TOPLEFT", X + 2, -y)
+  self.navStatus:SetWidth(colW)
+  self.navStatus:SetWordWrap(true)
+  y = y + 32
+  toggle("arrowShow", "Show the FarmSense arrow")
+  toggle("arrowLocked", "Lock arrow position")
+  slider("arrowScale", "Arrow scale", 0.6, 1.8, 0.05, function(v) return ("%.2f"):format(v) end)
+  gap(4)
   slider("mainScale", "Main window scale", 0.7, 1.3, 0.05,
     function(v) return ("%.2f"):format(v) end,
     function(v) if ns.Main.frame then ns.Main.frame:SetScale(v) end end)
@@ -220,6 +238,18 @@ function P:Refresh()
       self.auctionator:SetText("|cff4ade80Auctionator detected.|r Auction prices are used.")
     else
       self.auctionator:SetText("|cffffcc4dNo Auctionator detected.|r Only vendor prices are available.")
+    end
+  end
+
+  if self.navStatus then
+    local want, B = ns.db.settings.navArrow, ns.NavBridge
+    local name = B.NAMES[want]
+    if not name then
+      self.navStatus:SetText("FarmSense's own arrow points to the next waypoint while you farm a route.")
+    elseif not B:Installed(want) then
+      self.navStatus:SetText(("|cffffcc4d%s isn't loaded.|r The FarmSense arrow is used instead."):format(name))
+    else
+      self.navStatus:SetText(("|cff4ade80%s detected.|r It gets the next waypoint only while you follow a farm."):format(name))
     end
   end
 
