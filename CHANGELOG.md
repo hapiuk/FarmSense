@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.4.0 — welcome tour
+- **Quick tour:** a four-step walkthrough opens the first time FarmSense's window is opened (once per account, upgraders included): what it tracks and the HUD, farms/routes and the navigation arrow, the market and Auctionator, and your stats and data. Each step offers the settings worth choosing up front: HUD on/off, graph, compact mode, loot lines and idle reset; **which arrow to use** (FarmSense, Polestar or Journey, with uninstalled ones greyed out) and route drawing; how items are valued, scan reminder, price alerts and sounds; minimap icon and update notices. Skip it any time; reopen it from Help or with `/fs tour`. A one-line chat hint points new players to `/fs`.
+- **Help** now shows every paragraph of each section (some later paragraphs were hidden) and has a "Take the tour again" button.
+- Tests: 267 checks.
+
 ## 4.3.0 — price alerts and the Auctionator scan reminder
 - **Price alerts:** on the Market page, set Buy at or below and/or Sell at or above for any item (type 1g 20s, 45s or 1.5). When Auctionator's price crosses a target, FarmSense alerts once on the HUD, in chat and with a sound (its own sound setting), and stays quiet until the price crosses back. New **Alerts** tab lists every target with Buy!/Sell! status; **Buy-target list** makes an Auctionator shopping list. Settings > Price alerts turns them and their sound on or off.
 - **Updates page:** your version, what's new in recent versions, the GitHub download link and issues link to copy, and an optional buy-me-a-coffee link.

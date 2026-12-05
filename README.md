@@ -4,9 +4,9 @@
 
 Know what you're earning right now, where your gold really comes from, and what's worth farming today, all measured from your own play.
 
-`WoW Forever` · `Interface 16001` · `v4.3.0` · `GPL-3.0` · by [HapiTech](https://hapitech.dev)
+`WoW Forever` · `Interface 16001` · `v4.4.0` · `GPL-3.0` · by [HapiTech](https://hapitech.dev)
 
-> **Testing status:** FarmSense 4 is a ground-up rebuild. So far it has been tested in game on **Horde only**, on one account. Alliance should work but hasn't been tried yet. The newest features (suggested routes, price alerts, the scan reminder) are in test builds on the [Releases](../../releases) page. Bug reports are very welcome.
+> **Testing status:** FarmSense 4 is a ground-up rebuild. So far it has been tested in game on **Horde only**, on one account. Alliance should work but hasn't been tried yet. The newest features (suggested routes, price alerts, the scan reminder, the welcome tour) have had the least testing. Bug reports are very welcome.
 
 ---
 
@@ -64,6 +64,9 @@ A Goal picker aims them at any value, mob loot, pickpocketing, gathering or a si
 - Every character's gold, bags, bank and net worth in one place.
 - Item tooltips show your looted count, value, trend, best source and holdings.
 
+### Welcome tour
+A four-step tour the first time you open FarmSense: what it tracks, routes and the arrow, the market, and your data. It sets up the main options as you go, including **which navigation arrow to use**. Reopen it from Help or with `/fs tour`.
+
 ### Updates page
 Your version, what's new, the download link to copy, and a notice when a guild or group member has a newer FarmSense.
 
@@ -71,6 +74,15 @@ Your version, what's new, the download link to copy, and a notice when a guild o
 
 ## Screenshots
 
+### Welcome tour
+| | |
+|---|---|
+| ![Tour: welcome](screenshots/10-tour-welcome.png) | ![Tour: routes and the arrow](screenshots/11-tour-routes.png) |
+| **Welcome**: the HUD and what's tracked | **Routes and the arrow**: pick FarmSense, Polestar or Journey |
+| ![Tour: market](screenshots/12-tour-market.png) | ![Tour: your data](screenshots/13-tour-data.png) |
+| **Market and Auctionator** | **Your numbers, your data** |
+
+### The addon
 | | |
 |---|---|
 | ![Farm HUD](screenshots/01-hud.png) | ![Dashboard](screenshots/02-dashboard.png) |
@@ -98,7 +110,7 @@ Your version, what's new, the download link to copy, and a notice when a guild o
    World of Warcraft/_forever_/Interface/AddOns/
    ```
    so that you have `.../AddOns/FarmSense/FarmSense.toc`.
-4. Start the game and type **`/fs`**, or click the minimap icon.
+4. Start the game and type **`/fs`**, or click the minimap icon. A short tour walks you through the main settings.
 
 ### Updating
 - Close the game, delete the old `FarmSense` folder, copy in the new one. Your data is kept: it lives in your `WTF` folder, not the addon folder.
@@ -116,11 +128,12 @@ Your version, what's new, the download link to copy, and a notice when a guild o
 
 ## Getting started
 
-1. **Just play.** FarmSense starts tracking with your first kill or pickup. Watch the HUD.
-2. **Scan with Auctionator** at the auction house now and then, so items are valued at real prices and the market history builds up.
-3. **Record a route:** hover the HUD, press *Rec* and walk your loop; press it again to save.
-4. **Farm it:** pick the farm on *Farms & Routes* and press *Start farming*. Follow the arrow.
-5. **Check the suggestions** on *Farms & Routes* after a few sessions, and set **price alerts** on items you buy or sell.
+1. **Take the tour** when FarmSense first opens (or `/fs tour`); it sets up the HUD, your arrow and alerts.
+2. **Just play.** FarmSense starts tracking with your first kill or pickup. Watch the HUD.
+3. **Scan with Auctionator** at the auction house now and then, so items are valued at real prices and the market history builds up.
+4. **Record a route:** hover the HUD, press *Rec* and walk your loop; press it again to save.
+5. **Farm it:** pick the farm on *Farms & Routes* and press *Start farming*. Follow the arrow.
+6. **Check the suggestions** on *Farms & Routes* after a few sessions, and set **price alerts** on items you buy or sell.
 
 ### Commands
 | Command | What it does |
@@ -132,6 +145,7 @@ Your version, what's new, the download link to copy, and a notice when a guild o
 | `/fs record` | Start or stop recording a route |
 | `/fs reset` | Reset the live rates |
 | `/fs config` | Open Settings |
+| `/fs tour` | Show the welcome tour again |
 
 ---
 

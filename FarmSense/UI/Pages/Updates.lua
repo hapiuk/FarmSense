@@ -8,6 +8,10 @@ local P = { label = "Updates", order = 10, filters = false,
 
 -- Short "what's new" per version, newest first. Full notes: CHANGELOG.md.
 P.CHANGES = {
+  { "4.4.0", "5 Dec 2026", {
+    "A quick four-step tour on first open: what FarmSense does, routes and the arrow, the market, and your data, with the main settings to choose as you go (including which navigation arrow to use).",
+    "Reopen it any time from Help or with /fs tour.",
+  } },
   { "4.3.0", "5 Dec 2026", {
     "Price alerts: set buy and sell targets per item on the Market page; FarmSense tells you once when a scan crosses one.",
     "Auctionator scan reminder on the HUD when prices are over 12 hours old (adjustable), once, never a backlog after logging out.",

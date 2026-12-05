@@ -177,6 +177,7 @@ function Main:Open(key)
   self.frame:Show()
   self:PaintNav()
   self:RefreshPage()
+  if ns.Tutorial then ns.Tutorial:MaybeShow() end
 end
 
 function Main:RefreshPage()

@@ -2,7 +2,7 @@
 ## Title: FarmSense
 ## Notes: Farming helper, loot and gold tracker, market trends and route recording for WoW Forever.
 ## Author: HapiTech
-## Version: 4.3.0
+## Version: 4.4.0
 ## Category: Economy
 ## IconTexture: Interface\Icons\INV_Misc_Bag_10_Green
 ## SavedVariables: FarmSenseDB
@@ -65,5 +65,6 @@ UI\Pages\Characters.lua
 UI\Pages\Settings.lua
 UI\Pages\Help.lua
 UI\Pages\Updates.lua
+UI\Tutorial.lua
 
 Core\Commands.lua

@@ -37,10 +37,11 @@ Paste [README.md](README.md) from "Why FarmSense" down to the end, with these ch
 ## File upload notes (per release)
 - **File:** `FarmSense-x.y.z.zip` from GitHub Releases (contains just the `FarmSense` folder).
 - **Display name:** `FarmSense x.y.z`
-- **Release type:** *Beta* for test builds (currently 4.2.x and 4.3.x), *Release* once tested.
+- **Release type:** *Release* for versions marked Latest on GitHub (4.4.0), *Beta* for test builds.
 - **Changelog:** paste that version's section from [CHANGELOG.md](CHANGELOG.md).
 
 ## Before the first upload
 - [ ] Add `## X-Curse-Project-ID: <id>` to `FarmSense.toc` once CurseForge gives the project an ID.
-- [ ] New screenshots of the 4.2/4.3 features: suggested routes list, route preview panel, navigation arrow, Market Alerts tab with an item's targets, HUD with a notice line, Updates page.
+- [x] Welcome tour screenshots (`screenshots/10-13`).
+- [ ] Screenshots still wanted: suggested routes list, route preview panel, navigation arrow, Market Alerts tab with an item's targets, HUD with a notice line, Updates page.
 - [ ] Check that the in-game Updates page link still points to where people should download.

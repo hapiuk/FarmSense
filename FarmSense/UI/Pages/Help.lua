@@ -85,29 +85,26 @@ function P:Build(parent)
   local content = sf.content
   local width = Main.CW - 40
 
-  local y = 0
+  local tour = W.Button(content, "Take the tour again", 150, 22, function() ns.Tutorial:Show(1) end, "primary")
+  tour:SetPoint("TOPLEFT", 0, 0)
+  local tourNote = W.Label(content, "A four-step walkthrough of FarmSense and its main settings (also /fs tour).", 11, W.C.muted)
+  tourNote:SetPoint("LEFT", tour, "RIGHT", 10, 0)
+  local y = 36
   for _, section in ipairs(SECTIONS) do
-    local title, text, note = section[1], section[2], section[3]
-
-    local heading = W.Heading(content, title)
+    local heading = W.Heading(content, section[1])
     heading:SetPoint("TOPLEFT", 0, -y)
     heading:SetWidth(width)
     local headingHeight = heading:GetHeight() or 0
     if headingHeight <= 0 then headingHeight = 20 end
     y = y + headingHeight + 6
-
-    local paragraph = W.Label(content, text, 12, W.C.text)
-    paragraph:SetPoint("TOPLEFT", 0, -y)
-    paragraph:SetWidth(width)
-    paragraph:SetWordWrap(true)
-    y = y + (paragraph:GetStringHeight() or 0) + 14
-
-    if note then
-      local noteLabel = W.Label(content, note, 11, W.C.dim)
-      noteLabel:SetPoint("TOPLEFT", 0, -y)
-      noteLabel:SetWidth(width)
-      noteLabel:SetWordWrap(true)
-      y = y + (noteLabel:GetStringHeight() or 0) + 14
+    -- First paragraph in full text colour, any further ones dimmer.
+    for i = 2, #section do
+      local para = W.Label(content, section[i], i == 2 and 12 or 11, i == 2 and W.C.text or W.C.dim)
+      para:SetPoint("TOPLEFT", 0, -y)
+      para:SetWidth(width)
+      para:SetWordWrap(true)
+      para:SetJustifyH("LEFT")
+      y = y + (para:GetStringHeight() or 0) + 14
     end
   end
 
