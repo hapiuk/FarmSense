@@ -116,6 +116,7 @@ function P:Watchlist()
   local db, set = ns.db, {}
   for id in pairs(db.items) do set[id] = true end
   for id in pairs(db.watch) do set[id] = true end
+  for id in pairs(db.alerts or {}) do set[id] = true end
   for _, c in pairs(db.chars) do
     for id in pairs(c.bags or {}) do set[id] = true end
     for id in pairs(c.bank or {}) do set[id] = true end

@@ -23,7 +23,7 @@ end
 function Main:Init()
   local E = ns.Events
   local function soon() Main:QueueRefresh() end
-  for _, m in ipairs({ "SESSION_SAVED", "PRICES_UPDATED", "CHARS", "FARMS", "ITEMS_LOADED", "AUCTION_SALE", "DATA_RESET", "TRACK_STATE", "SUGGESTIONS" }) do
+  for _, m in ipairs({ "SESSION_SAVED", "PRICES_UPDATED", "CHARS", "FARMS", "ITEMS_LOADED", "AUCTION_SALE", "DATA_RESET", "TRACK_STATE", "SUGGESTIONS", "ALERTS" }) do
     E:Listen(m, soon)
   end
   E:Listen("SETTING", function(k) if k == "period" or k == "scope" or k == "valueMode" or k == "ahCut" or k == "navArrow" or k == "suggestGoal" then soon() end end)

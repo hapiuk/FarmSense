@@ -1,0 +1,131 @@
+-- FarmSense page: Updates (version, what's new, where to get it, support).
+local ADDON, ns = ...
+local U, W = ns.Util, ns.Widgets
+local Main = ns.Main
+
+local P = { label = "Updates", order = 10, filters = false,
+            subtitle = "Your version, what's new, and where to get the latest." }
+
+-- Short "what's new" per version, newest first. Full notes: CHANGELOG.md.
+P.CHANGES = {
+  { "4.3.0", "5 Dec 2026", {
+    "Price alerts: set buy and sell targets per item on the Market page; FarmSense tells you once when a scan crosses one.",
+    "Auctionator scan reminder on the HUD when prices are over 12 hours old (adjustable), once, never a backlog after logging out.",
+    "Automatic sync with Auctionator as soon as a scan refreshes prices.",
+    "This Updates page, and update notices from other FarmSense users in your guild or group.",
+  } },
+  { "4.2.1", "5 Dec 2026", {
+    "Example: Boar Farm (Durotar, levels 6-11) included as a starting template you can delete.",
+  } },
+  { "4.2.0", "5 Dec 2026", {
+    "Suggested routes: Heatmap, Replay and Respawn strategies build loops from where you actually farm.",
+    "Route preview panel with the zone map beside the window.",
+    "Market opens on the All tab.",
+  } },
+  { "4.1.0", "5 Dec 2026", {
+    "On-screen navigation arrow while following a farm, or use Polestar's or Journey's arrow instead.",
+  } },
+  { "4.0.0", "5 Dec 2026", {
+    "Ground-up rebuild: new HUD, idle reset, pickpocket stats, market trends, finance ledger, all characters. 3.x data is converted.",
+  } },
+}
+
+-- A read-only text box whose text is selected on click, ready for Ctrl+C.
+local function copyBox(parent, w, text)
+  local box = W.Input(parent, w, 22, "")
+  box:SetText(text)
+  local e = box.edit
+  e:HookScript("OnEditFocusGained", function(self) self:HighlightText() end)
+  e:HookScript("OnTextChanged", function(self, user) if user then self:SetText(text); self:HighlightText() end end)
+  e:HookScript("OnMouseUp", function(self) self:HighlightText() end)
+  return box
+end
+
+function P:Build(parent)
+  local cw, ch = Main.CW, Main.CH
+  local cardW = math.floor((cw - 2 * 8) / 3)
+  self.cVer = W.Card(parent, cardW, 64, "Installed", W.C.accent)
+  self.cVer:SetPoint("TOPLEFT", 0, 0)
+  self.cNew = W.Card(parent, cardW, 64, "Newest seen", W.C.green)
+  self.cNew:SetPoint("LEFT", self.cVer, "RIGHT", 8, 0)
+  self.cCheck = W.Card(parent, cardW, 64, "Update check", W.C.violet)
+  self.cCheck:SetPoint("LEFT", self.cNew, "RIGHT", 8, 0)
+
+  local leftW = math.floor(cw * 0.58)
+  local rightW = cw - leftW - 8
+
+  -- What's new.
+  local h = W.Heading(parent, "WHAT'S NEW")
+  h:SetWidth(leftW)
+  h:SetPoint("TOPLEFT", 0, -78)
+  local sf = W.Scroll(parent, leftW, ch - 104)
+  sf:SetPoint("TOPLEFT", 0, -102)
+  local c = sf.content
+  local y = 4
+  for _, ver in ipairs(self.CHANGES) do
+    local t = W.Label(c, ("|cff8eb0ff%s|r  |cff767d8a%s|r"):format(ver[1], ver[2]), 13, W.C.text, "title")
+    t:SetPoint("TOPLEFT", 6, -y)
+    y = y + 20
+    for _, line in ipairs(ver[3]) do
+      local l = W.Label(c, "·  " .. line, 11, W.C.dim)
+      l:SetPoint("TOPLEFT", 10, -y)
+      l:SetWidth(leftW - 36)
+      l:SetWordWrap(true)
+      l:SetJustifyH("LEFT")
+      y = y + math.max(16, (l:GetStringHeight() or 14) + 4)
+    end
+    y = y + 10
+  end
+  local more = W.Label(c, "Full notes: CHANGELOG.md on GitHub.", 11, W.C.muted)
+  more:SetPoint("TOPLEFT", 6, -y)
+  sf:SetContentHeight(y + 24)
+
+  -- Get the latest.
+  local x = leftW + 8
+  local g = W.Heading(parent, "GET THE LATEST")
+  g:SetWidth(rightW)
+  g:SetPoint("TOPLEFT", x, -78)
+  local gt = W.Label(parent, "Addons can't update themselves. Copy this link into your browser (click it, then Ctrl+C), download the newest zip and replace the FarmSense folder with the game closed.", 11, W.C.dim)
+  gt:SetPoint("TOPLEFT", x, -102)
+  gt:SetWidth(rightW)
+  gt:SetWordWrap(true)
+  gt:SetJustifyH("LEFT")
+  self.releases = copyBox(parent, rightW, ns.LINKS.releases)
+  self.releases:SetPoint("TOPLEFT", x, -160)
+  local it = W.Label(parent, "Bugs and ideas: open an issue on GitHub.", 11, W.C.muted)
+  it:SetPoint("TOPLEFT", x, -190)
+  it:SetWidth(rightW)
+  self.issues = copyBox(parent, rightW, ns.LINKS.issues)
+  self.issues:SetPoint("TOPLEFT", x, -208)
+
+  -- Support.
+  local s = W.Heading(parent, "SUPPORT FARMSENSE")
+  s:SetWidth(rightW)
+  s:SetPoint("TOPLEFT", x, -250)
+  local st = W.Label(parent, "FarmSense is free and always will be. If it saves you time or gold and you'd like to say thanks, you can buy me a coffee through PayPal. Entirely optional.", 11, W.C.dim)
+  st:SetPoint("TOPLEFT", x, -274)
+  st:SetWidth(rightW)
+  st:SetWordWrap(true)
+  st:SetJustifyH("LEFT")
+  self.coffee = copyBox(parent, rightW, ns.LINKS.coffee)
+  self.coffee:SetPoint("TOPLEFT", x, -332)
+  local by = W.Label(parent, "by |cff8eb0ffHapiTech|r  ·  hapitech.dev", 11, W.C.muted)
+  by:SetPoint("TOPLEFT", x, -362)
+end
+
+function P:Refresh()
+  self.cVer:Set("v" .. ns.version, "released " .. (ns.released or "?"))
+  local newer = ns.Version:Newer()
+  if newer then
+    self.cNew:Set("v" .. newer, "newer version available")
+  else
+    self.cNew:Set("v" .. ns.version, "you're up to date as far as we know")
+  end
+  if ns.db.settings.versionCheck then
+    self.cCheck:Set("On", "asks guild and group FarmSense users")
+  else
+    self.cCheck:Set("Off", "turn on in Settings > Updates")
+  end
+end
+
+Main:Register("updates", P)

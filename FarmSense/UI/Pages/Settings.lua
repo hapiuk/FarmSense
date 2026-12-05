@@ -131,7 +131,39 @@ function P:Build(parent)
   self.auctionator:SetPoint("TOPLEFT", X + 2, -y)
   self.auctionator:SetWidth(colW)
   y = y + 20
-  button("Sample prices now", 150, "normal", function() ns.Prices:SampleAll() end)
+  button("Sync with Auctionator now", 170, "normal", function() ns.Prices:SampleAll() end)
+  desc("Not needed: FarmSense syncs by itself as soon as an Auctionator scan refreshes prices.")
+  gap(12)
+
+  -- Price alerts --------------------------------------------------------
+  heading("PRICE ALERTS")
+  toggle("alertsOn", "Alert me when a price crosses a buy or sell target")
+  toggle("alertSound", "Play a sound for price alerts")
+  dropdown("alertSoundKind", (function()
+    local out = {}
+    for _, snd in ipairs(ns.Scans.SOUNDS) do out[#out + 1] = { snd[1], snd[2] } end
+    return out
+  end)(), "Alert sound")
+  desc("Set targets per item on the Market page (Alerts tab lists them).")
+  gap(12)
+
+  -- Scan reminder -------------------------------------------------------
+  heading("SCAN REMINDER")
+  toggle("ahRemind", "Remind me when Auctionator prices are old")
+  slider("ahStaleHours", "Remind when the last scan is older than", 1, 48, 1, function(v) return ("%d h"):format(v) end)
+  slider("ahRemindEvery", "Repeat while still old", 0, 24, 1, function(v) return v == 0 and "once" or ("every %d h"):format(v) end)
+  toggle("ahRemindSound", "Play a sound")
+  dropdown("ahRemindSoundKind", (function()
+    local out = {}
+    for _, snd in ipairs(ns.Scans.SOUNDS) do out[#out + 1] = { snd[1], snd[2] } end
+    return out
+  end)(), "Sound")
+  button("Test sound", 100, "normal", function() ns.Scans:PlaySound() end)
+  self.scanStatus = W.Label(c, "", 11, W.C.muted)
+  self.scanStatus:SetPoint("TOPLEFT", X + 2, -y)
+  self.scanStatus:SetWidth(colW)
+  self.scanStatus:SetWordWrap(true)
+  y = y + 34
   gap(12)
 
   -- Map & routes -------------------------------------------------------
@@ -218,6 +250,13 @@ function P:Build(parent)
   y = y + 30
   gap(12)
 
+  -- Updates ------------------------------------------------------------
+  heading("UPDATES")
+  toggle("versionCheck", "Hear about new versions from guild and group members")
+  desc("Sends only your FarmSense version number to other FarmSense users in your guild or group, and listens for theirs. Nothing else is sent.")
+  y = y + 14
+  gap(12)
+
   -- Debug --------------------------------------------------------------
   heading("DEBUG")
   toggle("debug", "Enable debug messages")
@@ -239,6 +278,17 @@ function P:Refresh()
     else
       self.auctionator:SetText("|cffffcc4dNo Auctionator detected.|r Only vendor prices are available.")
     end
+  end
+
+  if self.scanStatus then
+    local age, how = ns.Scans:Age()
+    local t
+    if not age then t = "Needs Auctionator."
+    elseif how == "scan" then t = ("Last scan seen %s. One reminder per stale spell, never a backlog after logging out."):format(U.ago(ns.db.meta.ahLastScan))
+    elseif how == "today" then t = "Auctionator has prices from today; FarmSense will note the exact time at your next scan."
+    elseif how == "never" then t = "No Auctionator prices yet."
+    else t = ("Freshest Auctionator price is %d days old."):format(math.floor(age / 86400)) end
+    self.scanStatus:SetText(t)
   end
 
   if self.navStatus then

@@ -139,6 +139,30 @@ function H:Create()
   self.arrow:SetTexture("Interface\\Minimap\\MinimapArrow")
   self.arrow:SetSize(16, 16)
 
+  -- Notice line (Auctionator scan reminder). Click to dismiss.
+  local notice = CreateFrame("Button", nil, f)
+  notice:SetHeight(14)
+  notice.text = W.Label(notice, "", 10, W.C.orange, "body")
+  notice.text:SetPoint("LEFT", 0, 0)
+  notice.text:SetPoint("RIGHT", -12, 0)
+  notice.x = W.Label(notice, "x", 10, W.C.muted, "body")
+  notice.x:SetPoint("RIGHT", 0, 0)
+  notice:SetScript("OnClick", function()
+    local top, key = H:TopNotice()
+    if not top then return end
+    H.notices[key] = nil
+    if top.dismiss then top.dismiss() end
+    H:ShowNotice()
+    W.HideTip()
+  end)
+  notice:SetScript("OnEnter", function(self)
+    local top = H:TopNotice()
+    if top and top.tip then W.Tip(self, top.tip[1], top.tip[2]) end
+  end)
+  notice:SetScript("OnLeave", W.HideTip)
+  notice:Hide()
+  self.notice = notice
+
   -- Loot log.
   self.feed = {}
   for i = 1, 6 do
@@ -343,6 +367,38 @@ function H:ApplySettings()
   self:RefreshFeed()
 end
 
+-- Notices share one line: scan reminder, price alerts. The newest shows,
+-- with "+n" when more are waiting. Clicking dismisses the one shown.
+H.notices = {}
+function H:SetNotice(key, text, onDismiss, tip)
+  local cur = self.notices[key]
+  if text then
+    if cur and cur.text == text then return end
+    self.notices[key] = { text = text, dismiss = onDismiss, tip = tip, at = (cur and cur.at) or GetTime() }
+  else
+    if not cur then return end
+    self.notices[key] = nil
+  end
+  self:ShowNotice()
+end
+
+function H:TopNotice()
+  local best, bk, n = nil, nil, 0
+  for k, v in pairs(self.notices) do
+    n = n + 1
+    if not best or v.at > best.at then best, bk = v, k end
+  end
+  return best, bk, n
+end
+
+function H:ShowNotice()
+  local top, _, n = self:TopNotice()
+  local text = top and (top.text .. (n > 1 and ("  |cff767d8a+%d|r"):format(n - 1) or "")) or nil
+  if text == self.noticeText then return end
+  self.noticeText = text
+  if self.frame then self:Layout() end
+end
+
 function H:Layout()
   local f = self.frame
   local s = ns.db.settings
@@ -353,7 +409,7 @@ function H:Layout()
   f:SetWidth(width)
   self.width = width
   for _, w in ipairs({ self.dot, self.state, self.where, self.timer, self.controls, self.gph, self.gphUnit, self.xph, self.xphUnit,
-                       self.breakdown, self.counts, self.nav, self.arrow, self.xpBar, self.xpText, self.rateHit }) do w:ClearAllPoints() end
+                       self.breakdown, self.counts, self.nav, self.arrow, self.xpBar, self.xpText, self.rateHit, self.notice }) do w:ClearAllPoints() end
   local y
   if compact then
     -- One line: dot  2g 41s/h  18.2k            12:34
@@ -402,6 +458,15 @@ function H:Layout()
       self.nav:SetWidth(width - 2 * PAD - 16)
       y = y - 17
     end
+  end
+  if self.noticeText then
+    self.notice.text:SetText(self.noticeText)
+    self.notice:SetPoint("TOPLEFT", PAD, y - 1)
+    self.notice:SetWidth(width - 2 * PAD)
+    self.notice:Show()
+    y = y - 16
+  else
+    self.notice:Hide()
   end
   self.feedTop = y - (lines > 0 and 3 or 0)
   for i, line in ipairs(self.feed) do

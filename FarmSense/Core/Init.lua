@@ -7,7 +7,14 @@ local ADDON, ns = ...
 _G.FarmSense = ns
 
 ns.name = ADDON
-ns.version = "4.2.1"
+ns.version = "4.3.0"
+ns.released = "5 Dec 2026"
+ns.LINKS = {
+  releases = "https://github.com/hapiuk/FarmSense/releases",
+  repo = "https://github.com/hapiuk/FarmSense",
+  issues = "https://github.com/hapiuk/FarmSense/issues",
+  coffee = "https://www.paypal.com/donate/?business=aaron%40hapitech.dev&no_recurring=0&item_name=Buy+me+a+coffee+%28FarmSense%29&currency_code=GBP",
+}
 ns.modules = {}
 ns.order = {}
 

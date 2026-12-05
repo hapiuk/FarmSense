@@ -32,6 +32,13 @@ and no code from either is included.
 
 No other addon is read. There is no server, telemetry or network access.
 
+## Version check
+
+To tell you about updates, FarmSense sends its version number (the text
+`V:4.3.0` on the addon channel `FarmSense`) to your guild and group when you
+log in or join a group, and listens for other FarmSense users' versions.
+Nothing else is sent. Settings > Updates turns it off.
+
 ## Protected actions
 
 FarmSense does not automate movement, casting, combat, looting, the auction

@@ -33,6 +33,11 @@ DB.DEFAULTS = {
   recordSpacing = 25, arrivalYards = 45,
   -- Prices
   valueMode = "best", ahCut = 5, staleDays = 10, priceSampling = true,
+  -- Auctionator scan reminder: after ahStaleHours; repeat every
+  -- ahRemindEvery hours while still old (0 = once).
+  versionCheck = true,
+  alertsOn = true, alertSound = true, alertSoundKind = "coin",
+  ahRemind = true, ahStaleHours = 12, ahRemindEvery = 0, ahRemindSound = true, ahRemindSoundKind = "toast",
   -- Map
   minimapRoute = true, worldMapRoute = true, showGatherPins = false,
   -- Navigation arrow: "farmsense", "polestar" or "journey" (falls back to
@@ -60,7 +65,7 @@ local function fresh()
     prices = {}, watch = {}, ledger = {}, gold = {},
     auctions = { sales = {}, buys = {}, expired = {}, seen = {} },
     farms = {}, feed = {},
-    spots = {}, trail = { pts = {}, earned = 0 },
+    spots = {}, trail = { pts = {}, earned = 0 }, alerts = {},
     meta = { created = U.now() },
   }
 end

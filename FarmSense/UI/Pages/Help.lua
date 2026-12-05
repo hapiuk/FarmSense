@@ -31,6 +31,17 @@ local SECTIONS = {
     "Saved farms remember their route, waypoints and measured results. Preview opens a panel beside the window with the zone map and the route.",
   },
   {
+    "Price alerts and the scan reminder",
+    "On the Market page, pick an item and set Buy at or below and/or Sell at or above (type 1g 20s, 45s or 1.5 for gold). When Auctionator's price crosses a target after a scan, FarmSense tells you once on the HUD, in chat and with a sound, then waits until the price crosses back. The Alerts tab lists every target, and Buy-target list makes an Auctionator shopping list of your buy targets.",
+    "Scan reminder: when your Auctionator prices are older than 12 hours (adjustable), the HUD shows a line and plays a sound once. Being logged out never queues extra reminders. Click the line to dismiss it; a new scan clears it.",
+    "Syncing with Auctionator is automatic: as soon as an Auctionator scan refreshes prices at the auction house (checked every 20 seconds), when you close it, after login and every 30 minutes. It copies the prices into FarmSense's own daily history for trends. Price alerts read Auctionator's live price, so they fire right after the scan. Sync now on the Market page is only a manual extra.",
+  },
+  {
+    "Updates and privacy",
+    "Addons can't go online, so FarmSense learns about new versions from other FarmSense users: it sends only its version number to your guild and group and listens for theirs. If someone has a newer one, you get one notice and the Updates page shows it, with the download link to copy. Turn it off in Settings > Updates.",
+    "Everything else stays in your saved variables on your computer.",
+  },
+  {
     "Suggested routes",
     "Farms & Routes suggests up to five loops, each labelled with the strategy that found it. Heatmap joins the most valuable 40-yard spots (at today's prices) into a loop of about the length set in Settings. Replay turns your best 10-20 minute stretches of real play into a loop along the path you walked. Respawn picks one target and times the loop to how fast it respawns.",
     "They are built from where you kill, gather and pickpocket, and from a light trail of where you walk (kept 30 days). Long legs follow paths you have walked when there is one. A strategy without enough data says what it still needs. The Goal picker aims every strategy at any value, one kind of loot or a single item.",

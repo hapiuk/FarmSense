@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.0 — price alerts and the Auctionator scan reminder
+- **Price alerts:** on the Market page, set Buy at or below and/or Sell at or above for any item (type 1g 20s, 45s or 1.5). When Auctionator's price crosses a target, FarmSense alerts once on the HUD, in chat and with a sound (its own sound setting), and stays quiet until the price crosses back. New **Alerts** tab lists every target with Buy!/Sell! status; **Buy-target list** makes an Auctionator shopping list. Settings > Price alerts turns them and their sound on or off.
+- **Updates page:** your version, what's new in recent versions, the GitHub download link and issues link to copy, and an optional buy-me-a-coffee link.
+- **Update notices:** FarmSense sends only its version number to guild and group members' FarmSense and listens for theirs; when someone has a newer version you get one chat line and HUD notice, and the Updates page shows it. Settings > Updates turns it off.
+- **HUD notice line** shows the newest notice (alert or scan reminder) with a count of others; click to dismiss.
+- **Scan reminder:** when your Auctionator prices are older than 12 hours (adjustable, 1-48 h), the HUD shows a line ("AH prices 14h old · scan with Auctionator") and plays a sound. It notifies once per stale spell: time logged out never queues extra reminders, and logging in shows at most one. Click the line to dismiss it; a new scan clears it. Settings > Scan reminder: on/off, hours, repeat every N hours (default once), sound on/off, sound choice and a test button.
+- **Scan detection:** Auctionator's API has no scan event, so FarmSense notes refreshed prices while the auction house is open (checked every 20 s and on close) and saves that as the last scan time.
+- **Automatic Auctionator sync:** as soon as a scan is spotted at the auction house, FarmSense copies the new prices into its history and checks price alerts, without waiting for you to close the auction house. "Sample now" is renamed **Sync now** and is only a manual extra; the Market status line says syncing is automatic.
+- Tests: 249 checks.
+
 ## 4.2.1 — example farm
 - **Example: Boar Farm** (Durotar, levels 6-11, Horde) now comes with FarmSense as a starting template, labelled Example and "(template)" in the farm list. Try it, rename it or delete it; a deleted example does not come back. Accounts that already have this route don't get a copy. It starts with no runs, so every number on it is your own.
 

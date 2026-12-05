@@ -38,6 +38,24 @@ function U.moneyPlain(copper)
   return (neg and "-" or "") .. out
 end
 
+-- Parse typed money: "1g 20s 5c", "1g20s", "120s", "35c", "1.5" (gold).
+function U.parseMoney(text)
+  text = tostring(text or ""):lower():gsub(",", ".")
+  if text:match("^%s*$") then return nil end
+  local plain = tonumber(text:match("^%s*([%d%.]+)%s*$"))
+  if plain then return floor(plain * 10000 + 0.5) end
+  local total, found = 0, false
+  for n, unit in text:gmatch("([%d%.]+)%s*([gsc])") do
+    local v = tonumber(n)
+    if v then
+      found = true
+      total = total + v * (unit == "g" and 10000 or unit == "s" and 100 or 1)
+    end
+  end
+  if not found then return nil end
+  return floor(total + 0.5)
+end
+
 -- Coin-icon money, used in tooltips.
 function U.moneyIcons(copper)
   copper = floor(tonumber(copper) or 0)
