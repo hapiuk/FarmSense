@@ -7,7 +7,7 @@ local ADDON, ns = ...
 _G.FarmSense = ns
 
 ns.name = ADDON
-ns.version = "4.2.0"
+ns.version = "4.2.1"
 ns.modules = {}
 ns.order = {}
 

@@ -62,6 +62,86 @@ function R:Points(f)
   return out
 end
 
+-- ------------------------------------------------------------ examples ---
+-- Example routes shipped with FarmSense so a new install has something to
+-- try. Each is added once per account; deleting it is permanent. An account
+-- that already has the same route (the one it was made from) is skipped.
+R.EXAMPLES = {
+  {
+    id = "example:boar-durotar", name = "Example: Boar Farm", kind = "example",
+    map = 1411, zone = "Durotar", levelMin = 6, levelMax = 11, loop = true,
+    notes = "Example route included with FarmSense, recorded in Durotar for levels 6-11 (Horde). "
+      .. "It is a template to try or learn from: farm it, rename it, or delete it. Deleted examples do not come back. "
+      .. "It has no runs until you farm it, so its numbers are yours.",
+    share = { author = "HapiTech", example = true },
+    points = {
+      { x = 0.5218, y = 0.1528 },
+      { x = 0.5438, y = 0.1554 },
+      { x = 0.5548, y = 0.1728 },
+      { x = 0.5719, y = 0.1863 },
+      { x = 0.5609, y = 0.2128 },
+      { x = 0.5799, y = 0.2733 },
+      { x = 0.5455, y = 0.2917 },
+      { x = 0.5317, y = 0.3123 },
+      { x = 0.5506, y = 0.3369 },
+      { x = 0.5551, y = 0.3906 },
+      { x = 0.5599, y = 0.4223 },
+      { x = 0.498, y = 0.4565 },
+      { x = 0.4607, y = 0.4727 },
+      { x = 0.427, y = 0.4711 },
+      { x = 0.4042, y = 0.4749 },
+      { x = 0.4053, y = 0.4958 },
+      { x = 0.376, y = 0.4779 },
+      { x = 0.3504, y = 0.4544 },
+      { x = 0.3739, y = 0.4513 },
+      { x = 0.3851, y = 0.4341 },
+      { x = 0.4153, y = 0.4489 },
+      { x = 0.4293, y = 0.4344 },
+      { x = 0.4649, y = 0.4451 },
+      { x = 0.4693, y = 0.4251 },
+      { x = 0.4996, y = 0.3812 },
+      { x = 0.4815, y = 0.3697 },
+      { x = 0.4523, y = 0.411 },
+      { x = 0.4568, y = 0.3722 },
+      { x = 0.4335, y = 0.333 },
+      { x = 0.3987, y = 0.3498 },
+      { x = 0.3805, y = 0.294 },
+      { x = 0.3656, y = 0.2453 },
+      { x = 0.4077, y = 0.2214 },
+      { x = 0.4393, y = 0.2221 },
+      { x = 0.4344, y = 0.1919 }
+    },
+  },
+}
+
+local function sameRoute(a, b)
+  local pa, pb = a.points or {}, b.points or {}
+  if #pa ~= #pb or #pa == 0 then return false end
+  local function x(p) return p.x or p[1] end
+  local function y(p) return p.y or p[2] end
+  return math.abs(x(pa[1]) - x(pb[1])) < 0.001 and math.abs(y(pa[1]) - y(pb[1])) < 0.001
+     and math.abs(x(pa[#pa]) - x(pb[#pb])) < 0.001 and math.abs(y(pa[#pa]) - y(pb[#pb])) < 0.001
+end
+
+function R:SeedExamples()
+  local meta = ns.db.meta
+  meta.examples = type(meta.examples) == "table" and meta.examples or {}
+  for _, ex in ipairs(self.EXAMPLES) do
+    if not meta.examples[ex.id] then
+      meta.examples[ex.id] = true
+      local dup = ns.db.farms[ex.id] ~= nil
+      for _, f in pairs(ns.db.farms) do if sameRoute(f, ex) then dup = true end end
+      if not dup then
+        local f = U.copy(ex)
+        f.created = U.now()
+        self:Create(f)
+      end
+    end
+  end
+end
+
+function R:OnLogin() self:SeedExamples() end
+
 -- ------------------------------------------------------------ building ---
 -- Order points into a short closed loop: nearest neighbour from the point
 -- closest to the player, then 2-opt improvement.

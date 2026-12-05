@@ -24,13 +24,13 @@ optional and adds stitched-map route drawing. Polestar and Journey are optional
 and can show the way with their own arrows. Without them FarmSense uses vendor
 prices, the Blizzard map and its own arrow.
 
-`Interface 16001` · `Lua 5.1` · `v4.2.0` · `GPL-3.0`
+`Interface 16001` · `Lua 5.1` · `v4.2.1` · `GPL-3.0`
 
 ---
 
 ## Install
 
-1. Download the latest **`FarmSense-4.2.0.zip`** from [Releases](../../releases).
+1. Download the latest **`FarmSense-4.2.1.zip`** from [Releases](../../releases).
 2. Close World of Warcraft.
 3. Unzip the download.
 4. Copy the **`FarmSense`** folder into:
@@ -67,6 +67,10 @@ If you get a Lua error, run `/console scriptErrors 1` and send the error text.
   without enough data says what it still needs instead of guessing. *New and
   barely tested in game: estimates will be rough until you've played on it
   for a few days.*
+- **An example farm to start with.** *Example: Boar Farm* (Durotar, levels
+  6–11, Horde side) comes with the addon as a template, clearly marked as an
+  example. Farm it, rename it or delete it; once deleted it won't come back.
+  It starts with no runs, so every number on it is yours.
 - **Route preview.** A panel slides out beside the window with the zone map,
   the route, its start, the valuable spots and where you are, for suggestions
   and saved farms alike.

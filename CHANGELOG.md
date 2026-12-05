@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.2.1 — example farm
+- **Example: Boar Farm** (Durotar, levels 6-11, Horde) now comes with FarmSense as a starting template, labelled Example and "(template)" in the farm list. Try it, rename it or delete it; a deleted example does not come back. Accounts that already have this route don't get a copy. It starts with no runs, so every number on it is your own.
+
 ## 4.2.0 — suggested routes, preview panel
 - **Suggested routes:** Farms & Routes now suggests up to 5 loops in place of the mob list, each labelled with its strategy and version:
   - **Heatmap v1:** the most valuable 40-yard spots in a zone (mobs, gathering, pickpocketing, at today's prices) joined into a loop of about the chosen length.

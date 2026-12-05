@@ -27,6 +27,7 @@ local SECTIONS = {
     "Farming sessions and routes",
     "Press Start to begin a session, optionally on a saved farm. The loop is drawn on the minimap and the world map, and the arrow points to the next waypoint. Loops are counted as you go. Routes clear when you stop.",
     "The arrow can be FarmSense's own (drag to move, right-click to lock) or, if you have them, Polestar's or Journey's. Choose in Settings > Navigation arrow. They only get waypoints while you follow a farm, and the waypoint is taken back when you stop. Journey can't take waypoints while one of its guides is running; FarmSense then uses its own arrow.",
+    "FarmSense comes with one example farm, Example: Boar Farm in Durotar (levels 6-11), as a template to try. Delete it if you don't want it; it won't come back.",
     "Saved farms remember their route, waypoints and measured results. Preview opens a panel beside the window with the zone map and the route.",
   },
   {

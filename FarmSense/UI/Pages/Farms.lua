@@ -7,7 +7,7 @@ local P = { label = "Farms & Routes", order = 3, filters = false, live = true,
             subtitle = "Your routes ranked by what they earn at today's prices." }
 
 local KIND = { recorded = "|cfff87171Recorded|r", built = "|cff4ade80Built|r", imported = "|cff62a9faShared|r",
-               suggested = "|cffa78bfaSuggested|r" }
+               suggested = "|cffa78bfaSuggested|r", example = "|cfff2c45aExample|r" }
 
 function P:Build(parent)
   local leftW = 360
@@ -24,7 +24,8 @@ function P:Build(parent)
 
   self.list = W.Table(parent, leftW, 262, {
     { key = "name", title = "Farm", text = function(r)
-        return (r.farm.fav and "|cffffcc4d*|r " or "") .. r.farm.name end },
+        return (r.farm.fav and "|cffffcc4d*|r " or "") .. r.farm.name
+          .. (r.farm.kind == "example" and " |cff6f7580(template)|r" or "") end },
     { key = "runs", title = "Runs", width = 38, align = "RIGHT", num = true, text = function(r) return r.runs > 0 and r.runs or "-" end },
     { key = "gph", title = "Gold/h", width = 78, align = "RIGHT", num = true, text = function(r)
         if not r.gph then return "|cff6f7580no runs|r" end
@@ -191,7 +192,7 @@ function P:ShowFarm()
   if f.length and f.length > 0 then meta[#meta + 1] = ("%d yd loop"):format(f.length) end
   if f.levelMin then meta[#meta + 1] = ("level %d%s"):format(f.levelMin, (f.levelMax and f.levelMax ~= f.levelMin) and ("-" .. f.levelMax) or "") end
   if f.strategy then meta[#meta + 1] = ns.Suggest:Label(f.strategy.kind) end
-  if f.share and f.share.author then meta[#meta + 1] = "by " .. f.share.author .. (f.share.version and (" v" .. f.share.version) or "") end
+  if f.share and f.share.author and not f.share.example then meta[#meta + 1] = "by " .. f.share.author .. (f.share.version and (" v" .. f.share.version) or "") end
   self.dMeta:SetText(table.concat(meta, "  ·  "))
 
   local hasRuns = st.runs > 0 and st.sec > 0
