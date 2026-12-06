@@ -5,7 +5,7 @@ local C, U = ns.Compat, ns.Util
 local Tip = ns:Module("Tooltip")
 
 local function add(tt, id)
-  if not id or tt.fsDone == id then return end
+  if not id or tt.fsDone == id or not ns.db.settings.itemTooltips then return end
   tt.fsDone = id
   local lines = {}
   local unit, src, vendor, net = ns.Prices:Unit(id)
@@ -41,6 +41,8 @@ local function add(tt, id)
   for _, l in ipairs(lines) do tt:AddDoubleLine(l[1], l[2], 0.7, 0.72, 0.76, 1, 1, 1) end
   tt:Show()
 end
+
+Tip.Add = add
 
 function Tip:OnLogin()
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then

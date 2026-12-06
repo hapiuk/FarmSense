@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.4.2 — patch notes in game
+- **Updates page:** the What's new list is now an accordion: one row per version, click to open or close its notes. The newest version starts open.
+- **Tooltip toggle:** Settings > Prices > **Show FarmSense info on item tooltips** turns off everything FarmSense adds to item tooltips (looted count, values, trend, best source, holdings, AH sales). On by default.
+- The Installed card showed 4.4.1's release date as 5 Dec; it now shows the right date.
+- Tests: 284 checks, including one that fails a build whose version has no patch notes.
+
 ## 4.4.1 — auction sales and transfers fixed
 - **Auction sales:** the sold quantity was read from the wrong invoice field (every sale counted as 1), the AH cut showed 0 on WoW Forever (now worked out from the money received), and sold items often had no item link, so the Market page and tooltips showed "none yet". Older sales are linked up automatically by name.
 - **Market:** the item detail shows **Last sold** (price each, quantity, when) next to your average sale price, to help set alert targets.

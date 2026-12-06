@@ -33,6 +33,7 @@ DB.DEFAULTS = {
   recordSpacing = 25, arrivalYards = 45,
   -- Prices
   valueMode = "best", ahCut = 5, staleDays = 10, priceSampling = true,
+  itemTooltips = true,
   -- Auctionator scan reminder: after ahStaleHours; repeat every
   -- ahRemindEvery hours while still old (0 = once).
   versionCheck = true,

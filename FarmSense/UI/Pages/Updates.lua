@@ -8,6 +8,11 @@ local P = { label = "Updates", order = 10, filters = false,
 
 -- Short "what's new" per version, newest first. Full notes: CHANGELOG.md.
 P.CHANGES = {
+  { "4.4.2", "6 Dec 2026", {
+    "Patch notes on this page now open and close per version: click a version to see what changed. The newest is open.",
+    "New setting: Settings > Prices > Show FarmSense info on item tooltips. Turn it off to keep tooltips clean.",
+    "The Installed card shows the right release date.",
+  } },
   { "4.4.1", "6 Dec 2026", {
     "Auction sales: stack sizes, the AH cut and item links are now recorded correctly, and the Market page shows what each item last sold for.",
     "Gold mailed between your own characters no longer counts as income or spending.",
@@ -69,25 +74,8 @@ function P:Build(parent)
   h:SetPoint("TOPLEFT", 0, -78)
   local sf = W.Scroll(parent, leftW, ch - 104)
   sf:SetPoint("TOPLEFT", 0, -102)
-  local c = sf.content
-  local y = 4
-  for _, ver in ipairs(self.CHANGES) do
-    local t = W.Label(c, ("|cff8eb0ff%s|r  |cff767d8a%s|r"):format(ver[1], ver[2]), 13, W.C.text, "title")
-    t:SetPoint("TOPLEFT", 6, -y)
-    y = y + 20
-    for _, line in ipairs(ver[3]) do
-      local l = W.Label(c, "·  " .. line, 11, W.C.dim)
-      l:SetPoint("TOPLEFT", 10, -y)
-      l:SetWidth(leftW - 36)
-      l:SetWordWrap(true)
-      l:SetJustifyH("LEFT")
-      y = y + math.max(16, (l:GetStringHeight() or 14) + 4)
-    end
-    y = y + 10
-  end
-  local more = W.Label(c, "Full notes: CHANGELOG.md on GitHub.", 11, W.C.muted)
-  more:SetPoint("TOPLEFT", 6, -y)
-  sf:SetContentHeight(y + 24)
+  self.notes = sf
+  self:BuildNotes(sf.content, leftW - 12)
 
   -- Get the latest.
   local x = leftW + 8
@@ -120,6 +108,61 @@ function P:Build(parent)
   self.coffee:SetPoint("TOPLEFT", x, -332)
   local by = W.Label(parent, "by |cff8eb0ffHapiTech|r  ·  hapitech.dev", 11, W.C.muted)
   by:SetPoint("TOPLEFT", x, -362)
+end
+
+-- Patch notes as an accordion: one header per version, click to open or
+-- close it. The newest version starts open.
+function P:BuildNotes(c, w)
+  self.sections, self.open = {}, { [1] = true }
+  for i, ver in ipairs(self.CHANGES) do
+    local head = CreateFrame("Button", nil, c)
+    head:SetSize(w, 24)
+    W.Box(head, { 1, 1, 1, 0.03 }, W.C.border)
+    head.label = W.Label(head, "", 13, W.C.text, "title")
+    head.label:SetPoint("LEFT", 8, 0)
+    head.date = W.Label(head, ver[2], 11, W.C.muted)
+    head.date:SetPoint("RIGHT", -8, 0)
+    head:SetScript("OnClick", function() P:Toggle(i) end)
+    local lines = {}
+    for _, text in ipairs(ver[3]) do
+      local l = W.Label(c, "·  " .. text, 11, W.C.dim)
+      l:SetWidth(w - 20)
+      l:SetWordWrap(true)
+      l:SetJustifyH("LEFT")
+      lines[#lines + 1] = l
+    end
+    self.sections[i] = { head = head, lines = lines, ver = ver[1] }
+  end
+  self.more = W.Label(c, "Full notes: CHANGELOG.md on GitHub.", 11, W.C.muted)
+  self:LayoutNotes()
+end
+
+function P:Toggle(i)
+  self.open[i] = not self.open[i] or nil
+  self:LayoutNotes()
+end
+
+function P:LayoutNotes()
+  local y = 2
+  for i, sec in ipairs(self.sections) do
+    local isOpen = self.open[i]
+    sec.head.label:SetText(("%s  |cff8eb0ff%s|r"):format(isOpen and "-" or "+", sec.ver))
+    sec.head:ClearAllPoints()
+    sec.head:SetPoint("TOPLEFT", 2, -y)
+    y = y + 28
+    for _, l in ipairs(sec.lines) do
+      l:SetShown(isOpen and true or false)
+      if isOpen then
+        l:ClearAllPoints()
+        l:SetPoint("TOPLEFT", 12, -y)
+        y = y + math.max(16, (l:GetStringHeight() or 14) + 4)
+      end
+    end
+    if isOpen then y = y + 6 end
+  end
+  self.more:ClearAllPoints()
+  self.more:SetPoint("TOPLEFT", 6, -(y + 4))
+  self.notes:SetContentHeight(y + 28)
 end
 
 function P:Refresh()
