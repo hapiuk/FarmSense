@@ -5,7 +5,8 @@
 -- the Auctionator price and age of up to 300 items you track, checks them
 -- every 20 seconds while the AH is open and once more when you close it.
 -- Any refreshed price means a scan (full or partial) happened: that time is
--- saved as the last scan. With no scan seen yet, the freshest Auctionator
+-- saved as the last scan. Auctionator's own saved scan times (full and
+-- replicate scans) are read too, so a scan is never missed. With no scan seen yet, the freshest Auctionator
 -- data is used instead (an item scanned today counts as fresh).
 --
 -- Reminder: once the data is older than the limit (12 hours by default) it
@@ -94,12 +95,35 @@ function S:Scanned()
   ns.Events:Emit("AH_SCANNED")
 end
 
+-- Newest full scan Auctionator has recorded itself (its saved variables;
+-- not part of its public API, so read defensively).
+function S:AuctionatorTime()
+  local st = _G.AUCTIONATOR_SAVEDVARS
+  if type(st) ~= "table" then
+    local a = _G.Auctionator
+    st = type(a) == "table" and a.SavedState or nil
+  end
+  if type(st) ~= "table" then return nil end
+  local best
+  for _, k in ipairs({ "TimeOfLastBrowseScan", "TimeOfLastReplicateScan", "TimeOfLastGetAllScan" }) do
+    local v = C.Num(st[k])
+    if v and v <= U.now() + 60 and (not best or v > best) then best = v end
+  end
+  return best
+end
+
 -- Age of your Auctionator data in seconds, and how it is known:
 -- "scan" (seen by FarmSense), "today" (Auctionator data from today, time
 -- unknown), "days" (freshest data is n days old), or nil without Auctionator.
 function S:Age()
   if not ns.Prices:HasAuctionator() then return nil end
-  local last = ns.db.meta.ahLastScan
+  local meta = ns.db.meta
+  local ator = self:AuctionatorTime()
+  if ator and ator > (meta.ahLastScan or 0) then
+    meta.ahLastScan = ator
+    meta.ahRemindedAt, meta.ahDismissed = nil, nil
+  end
+  local last = meta.ahLastScan
   if last then return U.now() - last, "scan" end
   local best
   for id in pairs(ns.Prices:Watchlist()) do

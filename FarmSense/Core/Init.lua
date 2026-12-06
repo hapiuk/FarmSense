@@ -7,7 +7,7 @@ local ADDON, ns = ...
 _G.FarmSense = ns
 
 ns.name = ADDON
-ns.version = "4.4.0"
+ns.version = "4.4.1"
 ns.released = "5 Dec 2026"
 ns.LINKS = {
   releases = "https://github.com/hapiuk/FarmSense/releases",

@@ -246,6 +246,8 @@ function P:ShowItem()
     ("Held  |cffffffff%d|r%s"):format(held, held > 0 and (" (" .. U.money(held * (net or unit), true) .. ")") or ""),
     sales and ("Your AH sales  |cffffffff%d at %s|r%s"):format(sales.units, U.money(sales.avgUnit or 0, true),
       sales.sellThrough and (", " .. U.pct(sales.sellThrough) .. " sold") or "") or "Your AH sales  |cffffffffnone yet|r",
+    sales and sales.lastUnit and ("Last sold  |cffffffff%s each|r  %s"):format(U.money(sales.lastUnit, true),
+      sales.lastCount and sales.lastCount > 1 and ("x" .. sales.lastCount .. ", ") .. U.ago(sales.last) or U.ago(sales.last)) or "",
   }
   for i, l in ipairs(self.stats) do l:SetText(lines[i] or "") end
 

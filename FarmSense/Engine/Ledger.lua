@@ -9,12 +9,12 @@ local C, U = ns.Compat, ns.Util
 local L = ns:Module("Ledger")
 
 L.INCOME = {
-  loot = "Looted coin", pickpocket = "Pickpocket coin", box = "Lockbox coin", quest = "Quest rewards",
+  loot = "Looted coin", pickpocket = "Pickpocket coin", box = "Lockbox coin", quest = "Quest rewards", transfer = "Own-character transfers",
   vendor = "Vendor sales", auction = "Auction sales", mail = "Mail", trade = "Trade", other = "Other",
 }
 L.SPEND = {
   purchase = "Vendor purchases", repair = "Repairs", auction = "Auction house", training = "Training",
-  flight = "Flights", mail = "Postage & COD", trade = "Trade", other = "Other",
+  flight = "Flights", mail = "Postage & COD", transfer = "Own-character transfers", trade = "Trade", other = "Other",
 }
 L.COLORS = {
   loot = { 0.95, 0.76, 0.30 }, pickpocket = { 0.62, 0.45, 0.95 }, box = { 0.75, 0.55, 0.95 },
@@ -27,6 +27,11 @@ L.COLORS = {
 L.open = {}      -- [context] = true while a frame is open
 L.closedAt = {}  -- [context] = time it closed (late money events still count)
 L.expect = {}    -- coin the loot tracker saw: { amount, source, at }
+L.mailQ = {}     -- mail money being taken: { amount, kind, at } (Open All takes several)
+
+-- Categories that move gold between your own characters: kept in the
+-- ledger but left out of income and spending so they are not "earned".
+L.NEUTRAL = { transfer = true }
 
 local CONTEXTS = {
   MERCHANT_SHOW = { "merchant", true }, MERCHANT_CLOSED = { "merchant", false },
@@ -50,6 +55,7 @@ function L:Init()
   if hooksecurefunc then
     pcall(hooksecurefunc, "RepairAllItems", function() L.repairAt = C.GetTime() end)
     pcall(hooksecurefunc, "TakeTaxiNode", function() L.closedAt.taxi = C.GetTime() end)
+    pcall(hooksecurefunc, "SendMail", function(to) L:OnSendMail(to) end)
   end
 end
 
@@ -73,9 +79,32 @@ function L:ExpectCoin(amount, source)
   self.expect[#self.expect + 1] = { amount = amount, source = source or "loot", at = C.GetTime() }
 end
 
--- Called by Mail when money is taken from an auction-sale invoice.
+-- Called by Mail when money is taken from a mail ("auction", "transfer"
+-- or "mail"). Queued: Open All takes several mails before the money lands.
 function L:ExpectMail(amount, kind)
-  self.mailExpect = { amount = amount, kind = kind, at = C.GetTime() }
+  self.mailQ[#self.mailQ + 1] = { amount = amount, kind = kind, at = C.GetTime() }
+end
+
+-- Gold sent to one of your own characters is a transfer, not spending.
+function L:OnSendMail(to)
+  local money = C.Num(C.Safe(GetSendMailMoney)) or 0
+  if money > 0 and ns.Mail and ns.Mail:IsOwnChar(C.Plain(to, "string")) then
+    self.sendTransfer = { amount = money, at = C.GetTime() }
+  end
+end
+
+local function takeMail(delta, now)
+  local q = L.mailQ
+  for i = #q, 1, -1 do if now - q[i].at > 10 then table.remove(q, i) end end
+  if delta <= 0 or #q == 0 then return nil end
+  for i, m in ipairs(q) do
+    if m.amount == delta then table.remove(q, i); return m.kind end
+  end
+  -- Several mails can land as one money change.
+  local sum, kind = 0, q[1].kind
+  for _, m in ipairs(q) do sum = sum + m.amount; if m.kind ~= kind then kind = nil end end
+  if sum == delta then L.mailQ = {}; return kind or "mail" end
+  return nil
 end
 
 function L:Classify(delta)
@@ -93,9 +122,11 @@ function L:Classify(delta)
     for _, e in ipairs(self.expect) do sum = sum + e.amount; src = src or e.source end
     if sum == delta then self.expect = {}; return src end
   end
+  local mk = takeMail(delta, now)
+  if mk then return mk end
   if active("mail") then
-    local m = self.mailExpect
-    if m and now - m.at <= 3 and delta > 0 then self.mailExpect = nil; return m.kind end
+    local st = self.sendTransfer
+    if st and delta < 0 and now - st.at <= 10 and -delta >= st.amount then self.sendTransfer = nil; return "transfer" end
     return "mail"
   end
   if active("merchant") then
@@ -158,9 +189,12 @@ function L:Summary(keys, from, to)
           local row = byDay[day] or { inc = 0, out = 0, cats = {} }
           byDay[day] = row
           for k, v in pairs(cats) do
-            if v > 0 then income[k] = (income[k] or 0) + v; row.inc = row.inc + v
-            else local c = k:sub(2); spend[c] = (spend[c] or 0) - v; row.out = row.out - v end
-            row.cats[k] = (row.cats[k] or 0) + v
+            -- Gold moved between your own characters is neither income nor spending.
+            if not L.NEUTRAL[v > 0 and k or k:sub(2)] then
+              if v > 0 then income[k] = (income[k] or 0) + v; row.inc = row.inc + v
+              else local c = k:sub(2); spend[c] = (spend[c] or 0) - v; row.out = row.out - v end
+              row.cats[k] = (row.cats[k] or 0) + v
+            end
           end
         end
       end

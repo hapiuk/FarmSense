@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.4.1 — auction sales and transfers fixed
+- **Auction sales:** the sold quantity was read from the wrong invoice field (every sale counted as 1), the AH cut showed 0 on WoW Forever (now worked out from the money received), and sold items often had no item link, so the Market page and tooltips showed "none yet". Older sales are linked up automatically by name.
+- **Market:** the item detail shows **Last sold** (price each, quantity, when) next to your average sale price, to help set alert targets.
+- **Open All:** several sale payments landing close together all count as Auction sales (a single slot could mislabel some as Mail).
+- **Own-character transfers:** gold mailed to or from your own characters is logged as a transfer and left out of income, spending and net, so moving gold to an alt no longer looks like earnings.
+- **Scan reminder:** also reads Auctionator's saved scan time, so a full scan clears the reminder even if price changes weren't spotted.
+- Tests: 278 checks.
+
 ## 4.4.0 — welcome tour
 - **Quick tour:** a four-step walkthrough opens the first time FarmSense's window is opened (once per account, upgraders included): what it tracks and the HUD, farms/routes and the navigation arrow, the market and Auctionator, and your stats and data. Each step offers the settings worth choosing up front: HUD on/off, graph, compact mode, loot lines and idle reset; **which arrow to use** (FarmSense, Polestar or Journey, with uninstalled ones greyed out) and route drawing; how items are valued, scan reminder, price alerts and sounds; minimap icon and update notices. Skip it any time; reopen it from Help or with `/fs tour`. A one-line chat hint points new players to `/fs`.
 - **Help** now shows every paragraph of each section (some later paragraphs were hidden) and has a "Take the tour again" button.

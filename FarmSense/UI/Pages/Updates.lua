@@ -8,6 +8,11 @@ local P = { label = "Updates", order = 10, filters = false,
 
 -- Short "what's new" per version, newest first. Full notes: CHANGELOG.md.
 P.CHANGES = {
+  { "4.4.1", "6 Dec 2026", {
+    "Auction sales: stack sizes, the AH cut and item links are now recorded correctly, and the Market page shows what each item last sold for.",
+    "Gold mailed between your own characters no longer counts as income or spending.",
+    "Scan reminder also reads Auctionator's own scan time, so a scan is never missed.",
+  } },
   { "4.4.0", "5 Dec 2026", {
     "A quick four-step tour on first open: what FarmSense does, routes and the arrow, the market, and your data, with the main settings to choose as you go (including which navigation arrow to use).",
     "Reopen it any time from Help or with /fs tour.",
