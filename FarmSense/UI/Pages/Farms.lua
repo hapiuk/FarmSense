@@ -4,7 +4,7 @@ local C, U, W = ns.Compat, ns.Util, ns.Widgets
 local Main = ns.Main
 
 local P = { label = "Farms & Routes", order = 3, filters = false, live = true,
-            subtitle = "Your routes ranked by what they earn at today's prices." }
+            subtitle = "Your routes ranked by steady gold/hour at today's prices (gear drops shown apart)." }
 
 local KIND = { recorded = "|cfff87171Recorded|r", built = "|cff4ade80Built|r", imported = "|cff62a9faShared|r",
                suggested = "|cffa78bfaSuggested|r", example = "|cfff2c45aExample|r" }
@@ -107,7 +107,8 @@ function P:Build(parent)
   self.dLift:SetWordWrap(true)
 
   self.items = W.Table(d, rightW - 24, 196, {
-    { key = "name", title = "Loot per hour", icon = function(r) return r.id end, text = function(r) return ns.Items:Colored(r.id, true) end },
+    { key = "name", title = "Loot per hour", icon = function(r) return r.id end, text = function(r)
+        return ns.Items:Colored(r.id, true) .. (r.gear and " |cffa78bfa(gear)|r" or "") end },
     { key = "perHour", title = "Qty/h", width = 52, align = "RIGHT", num = true, text = function(r) return ("%.1f"):format(r.perHour) end },
     { key = "vph", title = "Value/h", width = 80, align = "RIGHT", num = true, text = function(r) return U.money(r.vph, true) end },
     { key = "trend", title = "30d", width = 46, align = "RIGHT", num = true, text = function(r) return r.trend and U.signedPct(r.trend) or "" end },
@@ -197,7 +198,9 @@ function P:ShowFarm()
 
   local hasRuns = st.runs > 0 and st.sec > 0
   if hasRuns then
-    self.cards.gph:Set(U.money(st.gph, true), st.histGph and ("was " .. U.money(st.histGph, true) .. " at the time") or "")
+    local sub = st.histGph and ("was " .. U.money(st.histGph, true) .. " at the time") or ""
+    if (st.gearph or 0) > 0 and not ns.Prices:GearInRates() then sub = ("+%s/h gear, not counted"):format(U.money(st.gearph, true)) end
+    self.cards.gph:Set(U.money(st.gph, true), sub)
     self.cards.xph:Set(U.number(st.xph), ("%s kills/h"):format(U.number(st.kph)))
     self.cards.runs:Set(tostring(st.runs), U.duration(st.sec) .. " total")
     self.cards.loop:Set(st.loopSec and U.duration(st.loopSec) or "-", st.loops > 0 and (st.loops .. " loops") or "no loops counted")
@@ -222,7 +225,8 @@ function P:ShowFarm()
   for id, n in pairs(st.items or {}) do
     local unit = ns.Prices:Unit(id)
     local t = ns.Prices:Trend(id)
-    rows[#rows + 1] = { id = id, perHour = n / hours, vph = unit * n / hours, trend = t and (t.n30 or 0) >= 3 and t.change30 or nil }
+    rows[#rows + 1] = { id = id, perHour = n / hours, vph = unit * n / hours, trend = t and (t.n30 or 0) >= 3 and t.change30 or nil,
+                        gear = ns.Items:IsGear(id) }
   end
   self.items:SetRows(rows, true)
   local active = ns.Tracker:IsFarming() and ns.Tracker:Seg().farm == f.id

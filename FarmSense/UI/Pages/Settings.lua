@@ -127,6 +127,8 @@ function P:Build(parent)
   slider("ahCut", "Auction house cut %", 0, 15, 1, function(v) return ("%d%%"):format(v) end)
   slider("staleDays", "Treat auction prices as stale after days", 1, 21, 1, function(v) return ("%d"):format(v) end)
   toggle("priceSampling", "Record price history")
+  toggle("gearInGph", "Count gear in gold/hour", nil,
+    "Off (default): weapons, armour, recipes and blue drops are lucky finds, shown on their own as gear and left out of gold/hour, route rankings and suggestions. On: everything counts.")
   toggle("itemTooltips", "Show FarmSense info on item tooltips", nil,
     "Adds looted count, auction and vendor value, trend, best source, holdings and your AH sales to item tooltips.")
   self.auctionator = W.Label(c, "", 11, W.C.muted)

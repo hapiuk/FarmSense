@@ -518,8 +518,13 @@ function H:Refresh()
     self.breakdown:SetText("Waiting for your first loot, coin or XP.")
     self.counts:SetText(("|cff%sRates reset after %d min without gains.|r"):format(dim, ns.db.settings.idleMinutes or 3))
   else
-    self.breakdown:SetText(("|cff%scoin|r %s   |cff%sitems|r %s   |cff%stotal|r %s"):format(
-      dim, U.money(r.coin, true), dim, U.money(r.items, true), dim, U.money(r.earned, true)))
+    if (r.gear or 0) > 0 and not ns.Prices:GearInRates() then
+      self.breakdown:SetText(("|cff%scoin|r %s   |cff%sitems|r %s   |cff%sgear|r %s"):format(
+        dim, U.money(r.coin, true), dim, U.money(r.items, true), hexOf(W.C.violet), U.money(r.gear, true)))
+    else
+      self.breakdown:SetText(("|cff%scoin|r %s   |cff%sitems|r %s   |cff%stotal|r %s"):format(
+        dim, U.money(r.coin, true), dim, U.money(r.items, true), dim, U.money(r.earned, true)))
+    end
     local itemCount, nodes = 0, 0
     for _, n in pairs(seg.items) do itemCount = itemCount + n end
     for _, n in pairs(seg.nodes) do nodes = nodes + n end

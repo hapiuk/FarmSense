@@ -95,7 +95,7 @@ function Mig:FromV1(old)
                     xp = n(m.xpTotal) or 0, xpN = n(m.xpSamples) or 0, lmin = n(m.levelMin), lmax = n(m.levelMax),
                     places = {}, last = n(m.lastAt) }
       for item, c in pairs(t(m.items)) do
-        if n(item) and n(c) then rec.drops[item] = { n = c, w = math.min(c, math.max(loots, 1)) } end
+        if n(item) and n(c) then rec.drops[n(item)] = { n = n(c), w = math.min(n(c), math.max(loots, 1)) } end
       end
       for map, list in pairs(t(m.points)) do
         local p = { n = 0, pts = {} }
@@ -141,9 +141,12 @@ function Mig:FromV1(old)
       m.skin = m.skin or { n = 0, drops = {} }
       m.skin.n = m.skin.n + (n(s.count) or 1)
       for item, c in pairs(t(s.items)) do
-        local d = m.skin.drops[item] or { n = 0, w = 0 }
-        d.n, d.w = d.n + c, d.w + 1
-        m.skin.drops[item] = d
+        local id = n(item)
+        if id and n(c) then
+          local d = m.skin.drops[id] or { n = 0, w = 0 }
+          d.n, d.w = d.n + n(c), d.w + 1
+          m.skin.drops[id] = d
+        end
       end
     end
   end

@@ -274,7 +274,7 @@ function L:Gain(id, n, src, ctx)
   if ctx then ctx.got[id] = (ctx.got[id] or 0) + n end
   local value = ns.Prices:Unit(id)
   ns.Tracker:AddItem(id, n, src, value)
-  if src ~= "other" then ns.Spots:Earn(value * n) end
+  if src ~= "other" then ns.Spots:Earn(ns.Prices:RateUnit(id) * n) end
   self:CountItem(id, n, src)
   self:Feed({ id = id, n = n, src = src, value = value * n })
   ns.Prices:Sample(id)
@@ -296,6 +296,13 @@ function L:CountItem(id, n, src)
   r.src[src] = (r.src[src] or 0) + n
   r.last = U.now()
   I:Remember(id)
+  -- Daily pickup log (farming sources only): what you pick up regularly.
+  if src ~= "other" then
+    local days = ns.db.picks[id]
+    if not days then days = {}; ns.db.picks[id] = days end
+    local d = U.day()
+    days[d] = (days[d] or 0) + n
+  end
 end
 
 function L:Feed(entry)

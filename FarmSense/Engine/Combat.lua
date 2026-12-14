@@ -188,24 +188,29 @@ function K:MobStats(key)
   local m = ns.db.mobs[key]
   if not m then return nil end
   local loots = math.max(m.loots or 0, 1)
-  local itemValue, rows = 0, {}
+  -- valuePerKill counts farmable drops only (see Items:Kind); gear is
+  -- reported as gearPerKill.
+  local itemValue, gearValue, rows = 0, 0, {}
   for id, d in pairs(m.drops or {}) do
     local unit = ns.Prices:Unit(id)
-    itemValue = itemValue + unit * d.n
-    rows[#rows + 1] = { id = id, n = d.n, rate = d.w / loots, perKill = d.n / loots, value = unit * d.n / loots }
+    local counted = ns.Prices:RateUnit(id)
+    itemValue = itemValue + counted * d.n
+    if counted ~= unit then gearValue = gearValue + unit * d.n end
+    rows[#rows + 1] = { id = id, n = d.n, rate = d.w / loots, perKill = d.n / loots, value = unit * d.n / loots,
+                        gear = ns.Items:IsGear(id) }
   end
   table.sort(rows, function(a, b) return a.value > b.value end)
   local perLoot = (itemValue + (m.coin or 0)) / loots
   local pp
   if m.pp and (m.pp.a or 0) > 0 then
     local ppValue = 0
-    for id, d in pairs(m.pp.drops or {}) do ppValue = ppValue + ns.Prices:Unit(id) * d.n end
+    for id, d in pairs(m.pp.drops or {}) do ppValue = ppValue + ns.Prices:RateUnit(id) * d.n end
     pp = { attempts = m.pp.a, success = m.pp.n, rate = m.pp.n / m.pp.a, coin = m.pp.coin,
            perAttempt = (ppValue + m.pp.coin) / m.pp.a }
   end
   return {
     key = key, name = m.name or tostring(key), kills = m.kills, loots = m.loots or 0,
-    valuePerKill = perLoot, coinPerLoot = (m.coin or 0) / loots, itemPerLoot = itemValue / loots,
+    valuePerKill = perLoot, coinPerLoot = (m.coin or 0) / loots, itemPerLoot = itemValue / loots, gearPerKill = gearValue / loots,
     xpPerKill = (m.xpN or 0) > 0 and m.xp / m.xpN or nil, lmin = m.lmin, lmax = m.lmax,
     drops = rows, pp = pp, last = m.last, places = m.places,
   }

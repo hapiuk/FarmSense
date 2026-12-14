@@ -30,9 +30,10 @@ local CACHE_SEC = 120
 
 function G:Init()
   ns.Events:Listen("SETTING", function(k)
-    if k == "suggestGoal" or k == "suggestLoopMin" or k == "valueMode" or k == "ahCut" then G.cache = nil end
+    if k == "suggestGoal" or k == "suggestLoopMin" or k == "valueMode" or k == "ahCut" or k == "gearInGph" then G.cache = nil end
   end)
   ns.Events:Listen("DATA_RESET", function() G.cache = nil end)
+  ns.Events:Listen("ITEM_KIND", function() G.cache = nil end)
 end
 
 function G:Label(strategy) return ("%s v%d"):format(self.NAMES[strategy] or strategy, self.VERSION[strategy] or 1) end
@@ -52,7 +53,8 @@ function G:Values(goal)
     if per <= 0 then return 0 end
     local v = 0
     for id, d in pairs(drops or {}) do
-      if not item or id == item then v = v + P:Unit(id) * (type(d) == "table" and d.n or d) end
+      if id == item then v = v + P:Unit(id) * (type(d) == "table" and d.n or d)
+      elseif not item then v = v + P:RateUnit(id) * (type(d) == "table" and d.n or d) end
     end
     return v / per
   end

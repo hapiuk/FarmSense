@@ -92,16 +92,49 @@ function A:SourcesOf(id)
   local out = {}
   for key, m in pairs(ns.db.mobs) do
     local d = m.drops and m.drops[id]
-    if d and (m.loots or 0) > 0 then out[#out + 1] = { kind = "mob", key = key, name = m.name or tostring(key), rate = d.w / m.loots, perKill = d.n / m.loots } end
+    if d and (m.loots or 0) > 0 then out[#out + 1] = { kind = "mob", key = key, name = m.name or tostring(key), rate = d.w / m.loots, perKill = d.n / m.loots, seen = d.w, tries = m.loots } end
     local p = m.pp and m.pp.drops and m.pp.drops[id]
-    if p and (m.pp.a or 0) > 0 then out[#out + 1] = { kind = "pickpocket", key = key, name = m.name or tostring(key), rate = p.w / m.pp.a, perKill = p.n / m.pp.a } end
+    if p and (m.pp.a or 0) > 0 then out[#out + 1] = { kind = "pickpocket", key = key, name = m.name or tostring(key), rate = p.w / m.pp.a, perKill = p.n / m.pp.a, seen = p.w, tries = m.pp.a } end
   end
   for name, n in pairs(ns.db.nodes) do
     local c = n.drops[id]
-    if c and n.n > 0 then out[#out + 1] = { kind = n.kind or "node", key = name, name = name, rate = 1, perKill = c / n.n } end
+    if c and n.n > 0 then out[#out + 1] = { kind = n.kind or "node", key = name, name = name, rate = 1, perKill = c / n.n, seen = c, tries = n.n } end
   end
   table.sort(out, function(a, b) return a.perKill > b.perKill end)
   return out
+end
+
+-- How fast you could farm one item, from your own data: its best source
+-- (mob, pickpocket target or node) and what that yields per hour of
+-- farming it. Kill, pickpocket and gather rates are your measured ones.
+function A:ItemRate(id)
+  local unit = ns.Prices:SteadyUnit(id)
+  local kph = self:KillRate()
+  local ppA, nodes, sec = 0, 0, 0
+  for _, r in ipairs(ns.db.sessions) do
+    ppA, sec = ppA + (r.ppA or 0), sec + (r.sec or 0)
+    for _, n in pairs(r.nodes or {}) do nodes = nodes + n end
+  end
+  local hours = sec / 3600
+  local pph = (hours > 0.25 and ppA / hours > 20) and ppA / hours or 120
+  local nph = (hours > 0.25 and nodes / hours > 5) and nodes / hours or 30
+  -- A source counts once the item dropped 3+ times from 10+ kills or
+  -- picks (3+ nodes): one lucky drop never tops the list.
+  local best
+  for _, s in ipairs(self:SourcesOf(id)) do
+    local per, rate, enough = s.perKill, nil, (s.seen or 0) >= 3
+    if s.kind == "mob" then rate, enough = kph, enough and (s.tries or 0) >= 10
+    elseif s.kind == "pickpocket" then rate, enough = pph, enough and (s.tries or 0) >= 10
+    else rate, enough = nph, enough and (s.tries or 0) >= 3 end
+    if enough then
+      local qph = per * rate
+      if not best or qph * unit > best.gph then
+        best = { source = s, qph = qph, gph = qph * unit,
+                 confidence = ((s.seen or 0) >= 20 and "high") or ((s.seen or 0) >= 8 and "medium") or "low" }
+      end
+    end
+  end
+  return best
 end
 
 -- Market signals for items you can get or already hold.

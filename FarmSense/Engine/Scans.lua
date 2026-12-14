@@ -91,7 +91,7 @@ function S:Scanned()
   self:Check(true)
   -- Copy the new prices into FarmSense's history straight away (alerts
   -- read Auctionator's live price and are checked on AH_SCANNED too).
-  ns.Prices:SampleAll()
+  ns.Prices:SampleAll(U.now())
   ns.Events:Emit("AH_SCANNED")
 end
 

@@ -58,8 +58,9 @@ local SECTIONS = {
   },
   {
     "Market and what to farm",
-    "FarmSense records one Auctionator price per item per scan day and builds trends from them. Signals are Farm (the price is high and you can get it), Sell (the price is high and you hold it) and Hold (the price is low). Farm rankings use your measured results at today's prices. Scan regularly at the auction house with Auctionator for better trends.",
-    "Signals need about a week of price samples, and item tooltips show your own numbers (looted, value, trend, best source, holdings).",
+    "Worth farming ranks the reagents and items you can get by what farming their best source would pay per hour, from your own kill, pickpocket and gathering rates (an item needs 3+ drops from 10+ kills to be ranked, and a steady 14-day price is used so one spiky scan doesn't count). Regular pickups lists what you loot on 3+ of the last 30 days. Gear has its own tab.",
+    "When to sell weighs the price against its 30-day average, how many are listed against usual, the weekday it usually sells highest, and when your own auctions sell (from sale mail times). Each item shows a verdict (Sell now, OK, Wait), the best day and hours, and the reasons. It gets better the more you scan with Auctionator and sell.",
+    "Gear (weapons and armour of green quality or better, recipes, blue items) is a lucky find: it is left out of gold/hour, route rankings and suggestions and shown on its own. Mark any item the other way from its Market detail, or count gear again in Settings > Prices.",
   },
   {
     "Finance",

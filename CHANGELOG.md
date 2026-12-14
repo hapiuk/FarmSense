@@ -1,5 +1,28 @@
 # Changelog
 
+## 4.5.1 — duplicate items and price outliers
+- **Duplicate items in Market:** data carried over from FarmSense 3 stored some item ids as text, so Worth farming listed items such as Mageroyal, Peacebloom and Light Leather twice: once properly and once as a solid green box with no price. These ids are merged into the right item automatically on load (mob, skinning, pickpocket and node drops, looted items and everything else keyed by item), and the 3.x import no longer creates them. Tables also cope with a text id if one ever turns up.
+- **30-day change:** the "usual" price is now the median of the window rather than the average, so a day where the only listing was 100x the norm (common on thin markets, and now that Auctionator's history is imported) no longer drags the comparison or the Sell/Farm/Hold signals.
+- Tests: 336 checks.
+
+## 4.5.0 — what's worth farming, and when to sell
+- **Gear out of gold/hour:** weapons and armour of green quality or better, recipes and blue items are lucky drops. They no longer count toward gold/hour on the HUD, Dashboard, Sessions, Farms & Routes, mob rankings or suggested routes, which one lucky drop used to inflate. They still count in Earned, the HUD shows them as **gear**, and a route's Gold/hour card shows "+x/h gear, not counted". Settings > Prices > **Count gear in gold/hour** puts them back. Any item can be marked gear or farmable from its Market detail.
+- **Market reworked** into tabs:
+  - **Worth farming** (opens first): every farmable reagent and item you can get, ranked by what farming its best source pays per hour, from your own kill, pickpocket and gathering rates. An item needs 3+ drops from 10+ kills (or picks, or 3+ nodes) to be ranked, and a steady price is used (14-day median, never above today's) so one spiky scan doesn't send you farming.
+  - **Regular pickups:** items you loot on 3+ of the last 30 days, with how many a day, holdings and a sell verdict.
+  - **When to sell:** everything auctionable in your bags and banks with its worth and verdict.
+  - **Gear:** gear you looted or sold, with price, looted count, holdings and sales.
+  - **Alerts** and **Watched** as before.
+- **When to sell:** each item gets a verdict (Sell now / OK / Wait), the best day and hours, and the reasons: price against its 30-day average, units listed against the usual, the weekday it usually sells highest (trend removed, needs 14+ price days), the part of the day prices run highest (from per-scan prices), and when your own auctions sell. It also shows how many of your auctions sold or expired and how long they usually take.
+- **New data logged:**
+  - the real time each auction sold (from the sale mail), with older sales recovered where possible;
+  - your posts from Auctionator's posting history (time to sell, sell-through);
+  - Auctionator's own price and listed-quantity history per item, imported read-only once a day (it isn't in Auctionator's public API, so it's guarded and skipped if Auctionator changes; FarmSense's own samples are never overwritten);
+  - one price point per Auctionator scan with its time of day (last 60 per item);
+  - what you pick up each day (farming sources only, 120 days), seeded from your saved sessions.
+- Session records now store their gear value so a route's "at the time" rate leaves gear out too.
+- Tests: 330 checks.
+
 ## 4.4.2 — patch notes in game
 - **Updates page:** the What's new list is now an accordion: one row per version, click to open or close its notes. The newest version starts open.
 - **Tooltip toggle:** Settings > Prices > **Show FarmSense info on item tooltips** turns off everything FarmSense adds to item tooltips (looted count, values, trend, best source, holdings, AH sales). On by default.

@@ -26,6 +26,7 @@ function P:Build(parent)
   end
   W.OnTip(self.cards.net, function() return "Net gold change", { "Income minus spending from the gold ledger (vendor, auction, repairs, flights...). See Finance for the breakdown." } end)
   W.OnTip(self.cards.earned, function() return "Earned", { "Coin looted plus the value of every item picked up, at current prices." } end)
+  W.OnTip(self.cards.gph, function() return "Gold / hour", { "Coin plus farmable items (cloth, leather, herbs, ore, meat, junk...) per hour.", "Gear drops are lucky finds and left out; they still count in Earned. Change this in Settings > Prices." } end)
 
   self.chart = ns.Charts:Bars(parent, 500, 196, "EARNINGS BY DAY")
   self.chart:SetPoint("TOPLEFT", 0, -74)

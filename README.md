@@ -4,7 +4,7 @@
 
 Know what you're earning right now, where your gold really comes from, and what's worth farming today, all measured from your own play.
 
-`WoW Forever` · `Interface 16001` · `v4.4.0` · `GPL-3.0` · by [HapiTech](https://hapitech.dev)
+`WoW Forever` · `Interface 16001` · `v4.5.1` · `GPL-3.0` · by [HapiTech](https://hapitech.dev)
 
 > **Testing status:** FarmSense 4 is a ground-up rebuild. So far it has been tested in game on **Horde only**, on one account. Alliance should work but hasn't been tried yet. The newest features (suggested routes, price alerts, the scan reminder, the welcome tour) have had the least testing. Bug reports are very welcome.
 
@@ -15,8 +15,8 @@ Know what you're earning right now, where your gold really comes from, and what'
 Most farming guides and databases tell you what *someone else* saw, often on another server, in another era of the game. FarmSense tells you what **you** get:
 
 - **Your true drop rates.** Every loot window is counted, so the drop chance it shows for a mob is the one you actually get, at your level, on your server.
-- **Your real gold/hour.** Rates come from your own kill speed, your route, your gear and your class, not an ideal-world estimate.
-- **Your own market.** Prices come from your own Auctionator scans of your realm's auction house, and FarmSense keeps a daily history so you can see trends.
+- **Your real gold/hour.** Rates come from your own kill speed, your route, your gear and your class, not an ideal-world estimate. Lucky gear drops are shown on their own, so one green doesn't make a route look better than it is.
+- **Your own market.** Prices come from your own Auctionator scans of your realm's auction house. FarmSense keeps the history and tells you what's worth farming and when to sell it.
 - **Better every session.** The more you play, the sharper the numbers and route suggestions get. Nothing is guessed: when FarmSense doesn't know something yet, it says so.
 
 ---
@@ -24,7 +24,7 @@ Most farming guides and databases tell you what *someone else* saw, often on ano
 ## Features
 
 ### Live farm HUD
-- Big **gold/hour** and **XP/hour** for what you're doing right now, with a faint live graph behind them.
+- Big **gold/hour** and **XP/hour** for what you're doing right now, with a faint live graph behind them. Gold/hour counts coin and farmable items; gear drops are shown on their own line.
 - An always-on **loot log** of your last pickups, tagged by source (pickpocket, lockbox, skinning, node, fishing).
 - **Idle reset:** after 3 minutes with no gains the rates drop to zero, so they reflect now, not an hour ago.
 - Translucent, resizable (drag the corner), lockable, with a compact one-line mode. Controls appear on hover.
@@ -53,7 +53,9 @@ Up to five loops built from where you've actually farmed, each labelled with the
 A Goal picker aims them at any value, mob loot, pickpocketing, gathering or a single item. A strategy without enough data tells you what it still needs.
 
 ### Market, price alerts and Auctionator
-- Daily price history from your Auctionator scans: risers, fallers, Farm / Sell / Hold signals, 90-day charts, weekday patterns, and where you get each item.
+- **Worth farming:** the reagents and items you can get, ranked by what farming their best source pays per hour, from your own kill, pickpocket and gathering rates. Gear drops are kept out of gold/hour and listed on their own.
+- **Regular pickups** and **When to sell:** what you loot day after day, and a Sell now / OK / Wait verdict for each item with the best day and hours, from prices, listings and when your own auctions sell.
+- Price history from your Auctionator scans: 90-day charts, trends, Farm / Sell / Hold signals, and where you get each item.
 - **Price alerts:** set *buy at or below* and *sell at or above* for any item. When a scan crosses a target you're told once, on the HUD, in chat and with a sound. The Alerts tab lists every target and can make an Auctionator shopping list of your buys.
 - **Scan reminder:** when your Auctionator prices are over 12 hours old (adjustable), you get one reminder. No pile-up after being logged out.
 - **Syncs automatically** as soon as an Auctionator scan refreshes prices. There's nothing to press.
@@ -88,7 +90,7 @@ Your version, what's new, the download link to copy, and a notice when a guild o
 | ![Farm HUD](screenshots/01-hud.png) | ![Dashboard](screenshots/02-dashboard.png) |
 | **Farm HUD**: live rates, loot log, graph | **Dashboard**: earnings, sources, top items |
 | ![Farms & Routes](screenshots/04-farms.png) | ![Market](screenshots/05-market.png) |
-| **Farms & Routes** | **Market**: trends from your scans |
+| **Farms & Routes** | **Market**: what's worth farming, when to sell |
 | ![Loot & Mobs](screenshots/06-loot.png) | ![Pickpocketing](screenshots/07-pickpocket.png) |
 | **Loot & Mobs**: your measured drops | **Pickpocketing**, tracked on its own |
 | ![Finance](screenshots/08-finance.png) | ![Characters](screenshots/09-characters.png) |
@@ -154,22 +156,24 @@ Your version, what's new, the download link to copy, and a notice when a guild o
 FarmSense ships **no drop database**. That's deliberate, and it's what makes the numbers trustworthy:
 
 - **Drop rates are your real ones.** Public databases mix data from many servers and old versions of the game. FarmSense shows exactly what *you* have looted, with how many kills it's based on.
-- **Gold/hour is yours.** It includes your travel, your kill speed, your skinning and your pickpocketing.
+- **Gold/hour is yours.** It includes your travel, your kill speed, your skinning and your pickpocketing. Gear drops (weapons and armour of green or better, recipes, blues) are counted apart because they're luck, not a rate; turn that off in *Settings › Prices* if you prefer.
+- **Sell timing is yours too.** It comes from your realm's prices and listings and from when your own auctions actually sell.
 - **Prices are your realm's.** Your Auctionator scans, your auction house, today.
 - **Suggestions only use places you've been.** No route sends you somewhere you've never been.
 
 The trade-off:
 
 - **New data takes a little play.** A mob killed three times shows a rough drop rate; after fifty it's solid. Each number shows how much data is behind it.
-- **Market trends need scans.** One Auctionator scan a day is enough to build a useful history.
+- **Market trends need scans.** One Auctionator scan a day is enough to build a useful history; scanning at different times of day sharpens the "best hours" advice. Weekday patterns need about two weeks of prices.
 - **Respawn times are measured, not known.** They come from your kill gaps, and other players farming the same mobs can make them look faster.
-- **The client doesn't expose** respawn timers, guaranteed drop rates or live auction quantities, so FarmSense never pretends to.
+- **The client doesn't expose** respawn timers or guaranteed drop rates, so FarmSense never pretends to. Listed quantities come from Auctionator's scan history, not live.
 
 ---
 
 ## Privacy
 
 - Everything is stored locally in `FarmSenseDB` / `FarmSenseCharDB` in your `WTF` folder.
+- With Auctionator installed, FarmSense also **reads** (never changes) Auctionator's own price history and posting log on your machine, to fill in price trends, listed quantities and how fast your auctions sell.
 - No server, no telemetry, no internet access (addons can't have any).
 - The only thing FarmSense sends is its **version number** to other FarmSense users in your guild or group, so you can hear about updates. Turn it off in *Settings › Updates*.
 - It does **not** automate movement, combat, looting, the auction house, mail or chat.
@@ -186,6 +190,12 @@ It uses LibDBIcon, so it works with square and reskinned minimaps and button col
 
 **My gold/hour dropped to zero.**
 That's the idle reset: after 3 minutes with no gains the live rates reset so they stay honest. Change it in *Settings › Tracking*.
+
+**Why did my gold/hour drop after 4.5?**
+Gear drops no longer count toward gold/hour (they're still in Earned and shown as "gear" on the HUD). Turn *Settings › Prices › Count gear in gold/hour* on to get the old figure back.
+
+**An item is counted as gear but it isn't (or the other way round).**
+Pick it in the Market and press *Farmable* / *Is gear*.
 
 **Will it update itself?**
 Addons can't. The *Updates* page tells you when a newer version is around and gives you the link to copy.

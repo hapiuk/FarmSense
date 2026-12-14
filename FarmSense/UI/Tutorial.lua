@@ -28,7 +28,7 @@ local PAGES = {
     title = "Market and Auctionator",
     icon = "Interface\\Icons\\INV_Misc_Coin_01",
     text = {
-      "Scan with |cff8eb0ffAuctionator|r at the auction house now and then. FarmSense syncs by itself, values your loot at your realm's real prices and builds a daily price history: what's rising, what's falling, when to farm and when to sell.",
+      "Scan with |cff8eb0ffAuctionator|r at the auction house now and then. FarmSense syncs by itself, values your loot at your realm's real prices and builds a price history. The Market shows what's |cff8eb0ffworth farming|r, what you pick up regularly and |cff8eb0ffwhen to sell|r it. Gear drops are lucky finds: they are listed on their own and kept out of gold/hour.",
       "Set |cff8eb0ffprice alerts|r on the Market page (buy at or below, sell at or above) and you're told once when a scan crosses them. A reminder tells you when your prices are getting old.",
     },
   },

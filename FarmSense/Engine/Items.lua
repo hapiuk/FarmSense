@@ -88,6 +88,33 @@ function I:Category(id)
   return "Other"
 end
 
+-- "gear" or "farm". Gear is a lucky drop: weapons and armour of green
+-- quality or better, recipes, and anything blue or better. Its value is real
+-- but too rare to plan around, so gold/hour and route rankings leave it out
+-- (Settings > Prices > "Count gear in gold/hour" puts it back). Everything
+-- else (cloth, leather, herbs, ore, meat, junk, white items) is farmable.
+-- The player can override any item from the Market page.
+function I:Kind(id)
+  local o = ns.db and ns.db.kinds and ns.db.kinds[id]
+  if o == "gear" or o == "farm" then return o end
+  local f = self:Get(id)
+  if not f then return "farm" end
+  if I.LOCKBOXES[id] then return "farm" end
+  local c, q = f.classID, f.quality or 1
+  if (c == 2 or c == 4) and q >= 2 then return "gear" end
+  if c == 9 then return "gear" end
+  if q >= 3 then return "gear" end
+  return "farm"
+end
+function I:IsGear(id) return self:Kind(id) == "gear" end
+
+-- Player override: "gear", "farm" or nil (back to automatic).
+function I:SetKind(id, kind)
+  ns.db.kinds[id] = kind
+  ns.Prices:Invalidate()
+  ns.Events:Emit("ITEM_KIND", id, kind)
+end
+
 -- Resolve an item from a chat fragment: a hyperlink or a plain "[Name]"
 -- (Forever prints fishing and some crafting lines without links).
 function I:FromChat(text)

@@ -117,8 +117,11 @@ function Mail:OnTakeMoney(i)
   -- Some clients leave the consignment field at 0: the cut is what the
   -- buyer paid plus the deposit refund minus what arrived.
   local cut = inv and inv.cut > 0 and inv.cut or math.max(0, price + deposit - money)
+  -- The mail arrives when the auction sells: daysLeft dates it to the
+  -- minute even if you open the mailbox days later.
+  local at = math.floor(U.now() - math.max(0, 30 - (daysLeft or 30)) * 86400)
   list[#list + 1] = {
-    t = U.now(), char = ns.DB.key, item = name, id = resolve(name), count = count,
+    t = U.now(), at = at, char = ns.DB.key, item = name, id = resolve(name), count = count,
     price = price, unit = math.floor(price / count + 0.5), deposit = deposit, cut = cut, net = money,
   }
   if not list[#list].id then self.missing = (self.missing or 0) + 1 end

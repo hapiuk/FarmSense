@@ -9,9 +9,12 @@
 --   items         [itemID] = lifetime looted totals by source
 --   prices        [itemID] = { d = { [day] = copper }, last, lastDay }
 --   watch         [itemID] = true  (manual market watch list)
+--   kinds         [itemID] = "gear"|"farm"  (player's override of Items:Kind)
+--   picks         [itemID] = { [day] = count }  farming pickups per day (120 days)
 --   ledger        [charKey] = { [day] = { [category] = copper } }
 --   gold          [charKey] = { {t, copper}, ... }  carried-gold samples
---   auctions      { sales = {}, buys = {}, expired = {}, seen = {} }
+--   auctions      { sales = {}, buys = {}, expired = {}, seen = {}, posts = {} }
+--                 sales[i].at = when the sale mail arrived (≈ when it sold)
 --   farms         [farmID] = saved / recorded / imported farm routes
 --   feed          recent pickups, newest last (shared by HUD and Dashboard)
 --   v1            backup of 3.x data kept after migration
@@ -32,7 +35,7 @@ DB.DEFAULTS = {
   idleMinutes = 3, saveMinMinutes = 2, pauseOnIdle = true,
   recordSpacing = 25, arrivalYards = 45,
   -- Prices
-  valueMode = "best", ahCut = 5, staleDays = 10, priceSampling = true,
+  valueMode = "best", ahCut = 5, staleDays = 10, priceSampling = true, gearInGph = false,
   itemTooltips = true,
   -- Auctionator scan reminder: after ahStaleHours; repeat every
   -- ahRemindEvery hours while still old (0 = once).
@@ -64,8 +67,8 @@ local function fresh()
     settings = {},
     chars = {}, sessions = {}, mobs = {}, nodes = {}, items = {},
     prices = {}, watch = {}, ledger = {}, gold = {},
-    auctions = { sales = {}, buys = {}, expired = {}, seen = {} },
-    farms = {}, feed = {},
+    auctions = { sales = {}, buys = {}, expired = {}, seen = {}, posts = {} },
+    farms = {}, feed = {}, kinds = {}, picks = {},
     spots = {}, trail = { pts = {}, earned = 0 }, alerts = {},
     meta = { created = U.now() },
   }
@@ -104,7 +107,61 @@ function DB:Load()
   self.db.meta.version = ns.version
   self.db.meta.lastRun = U.now()
   self.key = self:CharKey()
+  self:FixItemKeys()
   self:Prune()
+end
+
+-- Item ids must be numbers. Data migrated from 3.x stored some as text
+-- ("2447"), which split one item into two rows (the text one with no icon
+-- or price). Merge any text keys into their number keys.
+function DB:FixItemKeys()
+  local db = self.db
+  local function mergeDrop(a, b)
+    if type(a) == "number" or type(b) == "number" then return (tonumber(a) or 0) + (tonumber(b) or 0) end
+    a.n, a.w = (a.n or 0) + (b.n or 0), (a.w or 0) + (b.w or 0)
+    return a
+  end
+  local function fix(t, merge)
+    if type(t) ~= "table" then return 0 end
+    local moved = {}
+    for k in pairs(t) do if type(k) == "string" and tonumber(k) then moved[#moved + 1] = k end end
+    for _, k in ipairs(moved) do
+      local id, v = tonumber(k), t[k]
+      t[k] = nil
+      if t[id] == nil then t[id] = v else t[id] = merge(t[id], v) end
+    end
+    return #moved
+  end
+  local fixed = 0
+  for _, m in pairs(db.mobs) do
+    if type(m) == "table" then
+      fixed = fixed + fix(m.drops, mergeDrop)
+      if m.pp then fixed = fixed + fix(m.pp.drops, mergeDrop) end
+      if m.skin then fixed = fixed + fix(m.skin.drops, mergeDrop) end
+    end
+  end
+  for _, nd in pairs(db.nodes) do if type(nd) == "table" then fixed = fixed + fix(nd.drops, mergeDrop) end end
+  fixed = fixed + fix(db.items, function(a, b)
+    a.n = (a.n or 0) + (b.n or 0)
+    a.src = a.src or {}
+    for k, v in pairs(b.src or {}) do a.src[k] = (a.src[k] or 0) + v end
+    a.first = math.min(a.first or b.first or 0, b.first or a.first or 0)
+    a.last = math.max(a.last or 0, b.last or 0)
+    a.name, a.q = a.name or b.name, a.q or b.q
+    return a
+  end)
+  local function keep(a) return a end
+  for _, k in ipairs({ "prices", "watch", "alerts", "kinds", "picks" }) do fixed = fixed + fix(db[k], keep) end
+  for _, r in ipairs(db.sessions) do
+    if type(r) == "table" then
+      fixed = fixed + fix(r.items, mergeDrop)
+      for _, t in pairs(r.src or {}) do fixed = fixed + fix(t, mergeDrop) end
+    end
+  end
+  for _, c in pairs(db.chars) do
+    if type(c) == "table" then fixed = fixed + fix(c.bags, mergeDrop) + fix(c.bank, mergeDrop) end
+  end
+  return fixed
 end
 
 -- Character switch without a UI reload: adopt the new per-character table.
@@ -152,7 +209,15 @@ function DB:Prune()
   end
   U.trimList(db.sessions, tonumber(s.maxSessions) or 3000)
   U.trimList(db.feed, 200)
-  for _, list in pairs({ db.auctions.sales, db.auctions.buys, db.auctions.expired }) do U.trimList(list, 3000) end
+  for _, list in pairs({ db.auctions.sales, db.auctions.buys, db.auctions.expired, db.auctions.posts }) do U.trimList(list, 3000) end
+  local pickCut = U.day(now) - 120
+  for id, days in pairs(db.picks) do
+    if type(days) ~= "table" then db.picks[id] = nil
+    else
+      for d in pairs(days) do if d < pickCut then days[d] = nil end end
+      if next(days) == nil then db.picks[id] = nil end
+    end
+  end
   local seenCut = now - 40 * 86400
   for k, t in pairs(db.auctions.seen) do if t < seenCut then db.auctions.seen[k] = nil end end
   for key, list in pairs(db.gold) do U.trimList(list, 2000) end

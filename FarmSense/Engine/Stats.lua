@@ -61,10 +61,15 @@ function S:Totals(list)
     end
   end
   t.coin = t.cLoot + t.cPP + t.cBox
-  t.itemValue = ns.Prices:ValueItems(t.items)
-  t.earned = t.coin + t.itemValue
+  -- earned is everything you got; gph counts only coin and farmable items
+  -- (gear is lucky, see Items:Kind) and gearph shows gear on its own.
+  local farm, gear, all = ns.Prices:FarmValue(t.items)
+  t.itemValue, t.farmValue, t.gearValue = all, farm, gear
+  t.earned = t.coin + all
+  t.counted = t.coin + farm
   local hours = math.max(t.sec, 60) / 3600
-  t.gph = t.sec > 0 and t.earned / hours or 0
+  t.gph = t.sec > 0 and t.counted / hours or 0
+  t.gearph = t.sec > 0 and gear / hours or 0
   t.xph = t.sec > 0 and t.xp / hours or 0
   t.kph = t.sec > 0 and t.kills / hours or 0
   -- Item value by source (mob = everything not tagged with another source).
@@ -101,7 +106,7 @@ function S:ByDay(list, days)
     local r = index[U.day(s.start)]
     if r then
       local coin = (s.cLoot or 0) + (s.cPP or 0) + (s.cBox or 0)
-      local items = ns.Prices:ValueItems(s.items)
+      local items = ns.Prices:FarmValue(s.items)
       r.coin, r.items = r.coin + coin, r.items + items
       r.earned = r.earned + coin + items
       r.xp, r.sec, r.kills = r.xp + (s.xp or 0), r.sec + (s.sec or 0), r.kills + (s.kills or 0)
@@ -159,9 +164,18 @@ function S:Farm(farmID, opts)
   t.loops = loops
   t.loopSec = loops > 0 and t.sec / loops or nil
   t.last = list[#list] and list[#list].stop
-  -- Historical rate at the prices of the day each run was saved.
-  local hist = 0
-  for _, r in ipairs(list) do hist = hist + (r.cLoot or 0) + (r.cPP or 0) + (r.cBox or 0) + (r.value or r.vLoot or 0) end
+  -- Historical rate at the prices of the day each run was saved (gear out
+  -- unless counted; older records without vGear are split at today's prices).
+  local hist, inGear = 0, ns.Prices:GearInRates()
+  for _, r in ipairs(list) do
+    local v = r.value or r.vLoot or 0
+    if not inGear then
+      local g = r.vGear
+      if not g then local _, _, _, gg = ns.Prices:ValueItems(r.items); g = gg end
+      v = math.max(0, v - g)
+    end
+    hist = hist + (r.cLoot or 0) + (r.cPP or 0) + (r.cBox or 0) + v
+  end
   t.histGph = t.sec > 0 and hist / (math.max(t.sec, 60) / 3600) or nil
   t.list = list
   return t

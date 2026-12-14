@@ -4,25 +4,27 @@ local C, U, W = ns.Compat, ns.Util, ns.Widgets
 local Main = ns.Main
 
 local P = { label = "Market", order = 4, filters = false,
-            subtitle = "Price history from your Auctionator scans: what is up, what is down, what to farm or sell." }
+            subtitle = "What is worth farming, what you pick up regularly, and when to sell it. Prices from your Auctionator scans." }
 
 local FILTERS = {
-  { key = "all", label = "All" }, { key = "alerts", label = "Alerts" },
-  { key = "signals", label = "Signals" }, { key = "rising", label = "Rising" }, { key = "falling", label = "Falling" },
-  { key = "held", label = "In bags/bank" }, { key = "farmable", label = "Farmable" }, { key = "watched", label = "Watched" },
+  { key = "farm", label = "Worth farming" }, { key = "regulars", label = "Regular pickups" },
+  { key = "sell", label = "When to sell" }, { key = "gear", label = "Gear" },
+  { key = "alerts", label = "Alerts" }, { key = "watched", label = "Watched" },
 }
 local SIGNAL = { sell = "|cff4ade80Sell|r", farm = "|cff8eb0ffFarm|r", hold = "|cff8a8f99Hold|r" }
 local ALERT = { buy = "|cff4ade80Buy!|r", sell = "|cfff2c45aSell!|r" }
+local VERDICT = { sell = "|cff4ade80Sell now|r", ok = "|cffd6dae0OK|r", wait = "|cfff2c45aWait|r", unknown = "|cff6f7580-|r" }
+P.VERDICT = VERDICT
 
--- Market always opens on All.
+-- Market always opens on Worth farming.
 function P:OnOpen()
-  self.filter = "all"
+  self.filter = "farm"
 end
 
 function P:Build(parent)
   local leftW = 430
   local rightW = Main.CW - leftW - 8
-  self.filter = "all"
+  self.filter = "farm"
   self.seg = W.Segments(parent, FILTERS, function(k) P.filter = k; P:Refresh() end, 22)
   self.seg:SetPoint("TOPLEFT", 0, 0)
   self.buyList = W.Button(parent, "Buy-target list", 100, 18, function()
@@ -30,6 +32,7 @@ function P:Build(parent)
     if okL then ns:Print("Created Auctionator shopping list \"FarmSense: buy targets\".") else ns:Print("Could not create the list: %s", tostring(err)) end
   end)
   self.buyList:SetTip("Buy-target shopping list", { "Creates an Auctionator shopping list of every item with a buy target, so you can check them all in one search." })
+  self.query = ""
   self.search = W.Input(parent, 150, 22, "Search items", function(t) P.query = t:lower(); P:Refresh() end)
   self.search:SetPoint("TOPRIGHT", parent, "TOPRIGHT", 0, 0)
 
@@ -50,19 +53,46 @@ function P:Build(parent)
     "This also happens by itself 20 s after login, 3 s after you close the auction house and every 30 minutes.",
   })
 
-  self.list = W.Table(parent, leftW, Main.CH - 52, {
-    { key = "name", title = "Item", icon = function(r) return r.id end, text = function(r) return ns.Items:Colored(r.id, true) end,
-      sort = function(r) return ns.Items:Name(r.id) end },
-    { key = "cur", title = "Price", width = 74, align = "RIGHT", num = true, text = function(r) return U.money(r.cur, true) end },
-    { key = "c7", title = "7d", width = 42, align = "RIGHT", num = true, text = function(r) return r.c7 and U.signedPct(r.c7) or "" end },
-    { key = "c30", title = "30d", width = 42, align = "RIGHT", num = true, text = function(r) return r.c30 and U.signedPct(r.c30) or "" end },
-    { key = "held", title = "Held", width = 36, align = "RIGHT", num = true, text = function(r) return r.held > 0 and r.held or "" end },
-    { key = "signal", title = "", width = 34, text = function(r)
-        if r.alert then return ALERT[r.alert] or "|cff767d8aset|r" end
-        return SIGNAL[r.signal] or "" end },
-  }, { sortKey = "score", keyOf = function(r) return r.id end, empty = "No price history yet. Open the auction house and let Auctionator scan.",
-       onClick = function(r) P.selected = r.id; P:ShowItem() end })
-  self.list:SetPoint("TOPLEFT", 0, -52)
+  local nameCol = { key = "name", title = "Item", icon = function(r) return r.id end, text = function(r) return ns.Items:Colored(r.id, true) end,
+    sort = function(r) return ns.Items:Name(r.id) end }
+  local priceCol = { key = "cur", title = "Price", width = 70, align = "RIGHT", num = true, text = function(r) return r.cur and r.cur > 0 and U.money(r.cur, true) or "" end }
+  local c30Col = { key = "c30", title = "30d", width = 40, align = "RIGHT", num = true, text = function(r) return r.c30 and U.signedPct(r.c30) or "" end }
+  local heldCol = { key = "held", title = "Held", width = 36, align = "RIGHT", num = true, text = function(r) return r.held > 0 and r.held or "" end }
+  local sigCol = { key = "signal", title = "", width = 34, text = function(r)
+      if r.alert then return ALERT[r.alert] or "|cff767d8aset|r" end
+      return SIGNAL[r.signal] or "" end }
+  local verdictCol = { key = "vscore", title = "Sell?", width = 52, num = true, text = function(r) return VERDICT[r.verdict] or "" end }
+  local function onClick(r) P.selected = r.id; P:ShowItem() end
+  local function tbl(cols, sortKey, empty)
+    local t = W.Table(parent, leftW, Main.CH - 52, cols, { sortKey = sortKey, keyOf = function(r) return r.id end, empty = empty, onClick = onClick })
+    t:SetPoint("TOPLEFT", 0, -52)
+    t:Hide()
+    return t
+  end
+  self.tables = {
+    farm = tbl({ nameCol, priceCol, c30Col,
+      { key = "gph", title = "If farmed", width = 70, align = "RIGHT", num = true, text = function(r) return r.gph and U.money(r.gph, true) .. "/h" or "" end },
+      sigCol }, "gph", "Nothing measured yet. Farm a while: every reagent you loot is ranked here by what it pays per hour."),
+    regulars = tbl({ nameCol,
+      { key = "days", title = "Days", width = 34, align = "RIGHT", num = true, text = function(r) return r.days end },
+      { key = "perDay", title = "/day", width = 38, align = "RIGHT", num = true, text = function(r) return ("%.0f"):format(r.perDay) end },
+      priceCol, heldCol, verdictCol }, "days", "Nothing yet. Items you loot on 3 or more days out of 30 show up here."),
+    sell = tbl({ nameCol, heldCol,
+      { key = "hv", title = "Worth", width = 70, align = "RIGHT", num = true, text = function(r) return U.money(r.hv, true) end },
+      c30Col, verdictCol }, "rank", "Nothing to sell: no auctionable items in your bags or bank."),
+    gear = tbl({ nameCol, priceCol,
+      { key = "looted", title = "Looted", width = 44, align = "RIGHT", num = true, text = function(r) return r.looted > 0 and r.looted or "" end },
+      heldCol,
+      { key = "sold", title = "Sold", width = 36, align = "RIGHT", num = true, text = function(r) return r.sold > 0 and r.sold or "" end } },
+      "cur", "No gear looted yet. Weapons and armour (green or better), recipes and blue items are counted as gear."),
+    alerts = tbl({ nameCol, priceCol,
+      { key = "c7", title = "7d", width = 40, align = "RIGHT", num = true, text = function(r) return r.c7 and U.signedPct(r.c7) or "" end },
+      c30Col, heldCol, sigCol }, "score", "No price alerts yet. Pick an item and set a buy or sell target."),
+    watched = tbl({ nameCol, priceCol,
+      { key = "c7", title = "7d", width = 40, align = "RIGHT", num = true, text = function(r) return r.c7 and U.signedPct(r.c7) or "" end },
+      c30Col, heldCol, sigCol }, "score", "Nothing watched. Pick an item and press Watch."),
+  }
+  self.list = self.tables.farm
 
   local d = W.Panel(parent, rightW, Main.CH - 30, W.C.panel, W.C.border)
   d:SetPoint("TOPLEFT", leftW + 8, -30)
@@ -87,6 +117,20 @@ function P:Build(parent)
     if P.selected then local ok, err = ns.Prices:SearchAH({ P.selected }); if not ok then ns:Print("Open the auction house first (%s).", tostring(err)) end end
   end)
   self.ahBtn:SetPoint("TOPRIGHT", self.watchBtn, "TOPLEFT", -4, 0)
+  self.kindBtn = W.Button(d, "Is gear", 64, 18, function()
+    local id = P.selected
+    if not id then return end
+    local want = ns.Items:Kind(id) == "gear" and "farm" or "gear"
+    ns.db.kinds[id] = nil
+    local auto = ns.Items:Kind(id)
+    ns.Items:SetKind(id, want ~= auto and want or nil)
+    P:Refresh()
+  end)
+  self.kindBtn:SetPoint("TOPRIGHT", -10, -330)
+  self.kindBtn:SetTip("Gear or farmable", {
+    "Gear (weapons and armour of green quality or better, recipes, blue items) is a lucky drop: it is left out of gold/hour, route rankings and Worth farming, and listed under Gear.",
+    "Use this to move an item to the other side if FarmSense guessed wrong.",
+  })
 
   -- Price alert: buy at or below / sell at or above.
   local aw = math.floor((rightW - 24 - 2 * 50 - 3 * 4) / 2)
@@ -117,54 +161,104 @@ function P:Build(parent)
     l:SetWidth((rightW - 24) / 2 - 6)
     self.stats[i] = l
   end
-  self.advice = W.Label(d, "", 12, W.C.text)
-  self.advice:SetPoint("TOPLEFT", 12, -336)
-  self.advice:SetWidth(rightW - 24)
+  self.advice = W.Label(d, "", 11, W.C.text)
+  self.advice:SetPoint("TOPLEFT", 12, -332)
+  self.advice:SetWidth(rightW - 92)
+  self.kindBtn:SetFrameLevel(d:GetFrameLevel() + 5)
   self.advice:SetWordWrap(true)
 
-  self.sources = W.Table(d, rightW - 20, 110, {
+  self.sources = W.Table(d, rightW - 20, 80, {
     { key = "name", title = "Where you get it", text = function(r)
         local kind = r.kind == "pickpocket" and " |cffa985fa(pickpocket)|r" or (r.kind ~= "mob" and (" |cff6fd3a0(" .. r.kind .. ")|r") or "")
         return r.name .. kind end },
     { key = "rate", title = "Chance", width = 56, align = "RIGHT", num = true, text = function(r) return (r.kind == "mob" or r.kind == "pickpocket") and U.pct(r.rate) or "" end },
     { key = "perKill", title = "Each", width = 50, align = "RIGHT", num = true, text = function(r) return ("%.2f"):format(r.perKill) end },
+    { key = "gph", title = "If farmed", width = 64, align = "RIGHT", num = true, text = function(r) return r.gph and U.money(r.gph, true) or "" end },
   }, { sortKey = "perKill", empty = "You have not looted this yet." })
-  self.sources:SetPoint("TOPLEFT", 10, -382)
+  self.sources:SetPoint("TOPLEFT", 10, -416)
   self.empty = W.Label(d, "Pick an item to see its price history and where you get it.", 12, W.C.muted)
   self.empty:SetPoint("CENTER")
 end
 
--- Build list rows for the current filter.
+-- Build list rows for the current view.
 function P:Rows()
-  local A = ns.Advisor
+  local f = self.filter
+  local A, Pr, I, Tm = ns.Advisor, ns.Prices, ns.Items, ns.Timing
   local signals = {}
-  for _, s in ipairs(A:Signals()) do signals[s.id] = s.signal end
-  local farmable = {}
-  for _, m in pairs(ns.db.mobs) do for id in pairs(m.drops or {}) do farmable[id] = true end end
-  for _, n in pairs(ns.db.nodes) do for id in pairs(n.drops) do farmable[id] = true end end
+  for _, sg in ipairs(A:Signals()) do signals[sg.id] = sg.signal end
+  local function base(id)
+    local t = Pr:Trend(id)
+    local held = ns.Characters:Holdings(id)
+    local r = { id = id, cur = t and t.cur or Pr:Auction(id) or 0, c7 = t and t.change7, c30 = t and t.change30, held = held,
+                trend = t, signal = signals[id] }
+    r.score = math.abs(r.c30 or 0) * math.max(r.cur, held * r.cur)
+    if ns.db.alerts[id] then
+      r.alert = ns.Alerts:State(id) or "set"
+      if r.alert ~= "set" then r.score = 1e12 + r.score end
+    end
+    return r
+  end
+  local ids = {}
+  if f == "farm" then
+    -- Farmable items you can get, ranked by what farming their best source pays.
+    local set = {}
+    for _, m in pairs(ns.db.mobs) do
+      for id in pairs(m.drops or {}) do set[id] = true end
+      if m.pp then for id in pairs(m.pp.drops or {}) do set[id] = true end end
+    end
+    for _, n in pairs(ns.db.nodes) do for id in pairs(n.drops or {}) do set[id] = true end end
+    for id in pairs(set) do
+      local it = I:Get(id)
+      if not I:IsGear(id) and not (it and it.soulbound) and (it and (it.quality or 1) >= 1) then ids[#ids + 1] = id end
+    end
+  elseif f == "regulars" then
+    self.regs = {}
+    for _, r in ipairs(Tm:Regulars()) do self.regs[r.id] = r; ids[#ids + 1] = r.id end
+  elseif f == "sell" then
+    local set = {}
+    for _, c in pairs(ns.db.chars) do
+      for id in pairs(c.bags or {}) do set[id] = true end
+      for id in pairs(c.bank or {}) do set[id] = true end
+    end
+    for id in pairs(set) do
+      local it = I:Get(id)
+      if it and not it.soulbound and (it.quality or 1) >= 1 and ns.Characters:Holdings(id) > 0 then ids[#ids + 1] = id end
+    end
+  elseif f == "gear" then
+    local set = {}
+    for id in pairs(ns.db.items) do if I:IsGear(id) then set[id] = true end end
+    for _, s in ipairs(ns.db.auctions.sales) do if s.id and I:IsGear(s.id) then set[s.id] = true end end
+    for id in pairs(set) do ids[#ids + 1] = id end
+    self.gearSold = {}
+    for _, s in ipairs(ns.db.auctions.sales) do if s.id then self.gearSold[s.id] = (self.gearSold[s.id] or 0) + (s.count or 1) end end
+  elseif f == "alerts" then
+    for id in pairs(ns.db.alerts) do ids[#ids + 1] = id end
+  elseif f == "watched" then
+    for id in pairs(ns.db.watch) do ids[#ids + 1] = id end
+  end
   local rows = {}
-  for id in pairs(ns.Prices:Watchlist()) do
-    local t = ns.Prices:Trend(id)
-    if not t and ns.db.alerts[id] then t = { cur = 0 } end
-    if t then
-      local held = ns.Characters:Holdings(id)
-      local r = { id = id, cur = t.cur, c7 = t.change7, c30 = t.change30, held = held, signal = signals[id], trend = t,
-                  farmable = farmable[id] }
-      r.score = math.abs(t.change30 or 0) * math.max(t.cur, held * t.cur)
+  local q = self.query ~= "" and self.query or nil
+  for _, id in ipairs(ids) do
+    if not q or I:Name(id):lower():find(q, 1, true) then
+      local r = base(id)
       local keep = true
-      local f = self.filter
-      if f == "signals" then keep = r.signal ~= nil
-      elseif f == "rising" then keep = (r.c30 or 0) > 0.05
-      elseif f == "falling" then keep = (r.c30 or 0) < -0.05
-      elseif f == "held" then keep = held > 0
-      elseif f == "farmable" then keep = farmable[id] == true
-      elseif f == "watched" then keep = ns.db.watch[id] == true
-      elseif f == "alerts" then keep = ns.db.alerts[id] ~= nil end
-      if ns.db.alerts[id] and (f == "alerts" or f == "all" or f == "watched") then
-        r.alert = ns.Alerts:State(id) or "set"
-        if r.alert ~= "set" then r.score = 1e12 + r.score end
+      if f == "farm" then
+        local rate = A:ItemRate(id)
+        r.gph = rate and rate.gph
+        r.rate = rate
+        keep = rate ~= nil
+      elseif f == "regulars" or f == "sell" then
+        local adv = Tm:Advice(id)
+        r.verdict = adv.verdict
+        r.vscore = adv.verdict == "unknown" and -99 or adv.score
+        local reg = self.regs and self.regs[id]
+        if reg then r.days, r.perDay = reg.days, reg.perDay end
+        r.hv = r.held * (Pr:Unit(id) or 0)
+        r.rank = (adv.score + 3) * r.hv
+      elseif f == "gear" then
+        r.looted = ns.db.items[id] and ns.db.items[id].n or 0
+        r.sold = self.gearSold[id] or 0
       end
-      if keep and self.query and self.query ~= "" then keep = ns.Items:Name(id):lower():find(self.query, 1, true) ~= nil end
       if keep then rows[#rows + 1] = r end
     end
   end
@@ -175,21 +269,19 @@ function P:Refresh()
   local has = ns.Prices:HasAuctionator()
   local tracked = U.count(ns.db.prices)
   local last = ns.db.meta.lastPriceSample
-  self.status:SetText(has and ("%d items with history  ·  synced with Auctionator %s (automatic)"):format(tracked, U.ago(last))
+  local note = ""
+  if self.filter == "farm" then note = "  ·  gold/h if you farmed its best source"
+  elseif self.filter == "regulars" then note = "  ·  looted on 3+ of the last 30 days" end
+  self.status:SetText(has and ("%d items with history  ·  synced %s%s"):format(tracked, U.ago(last), note)
     or "|cfff87171Auctionator not detected|r: install it to get auction prices and trends.")
   self.sampleBtn:SetEnabled(has)
   self.seg:Select(self.filter)
+  for k, t in pairs(self.tables) do t:SetShown(k == self.filter) end
+  self.list = self.tables[self.filter] or self.tables.farm
   local rows = self:Rows()
   self.list:SetRows(rows, true)
   self.buyList:SetShown(self.filter == "alerts")
   self.buyList:SetEnabled(has)
-  if self.filter == "alerts" and #rows == 0 then
-    self.list.emptyText:SetText("No price alerts yet. Pick an item and set a buy or sell target.")
-  elseif self.filter == "signals" and #rows == 0 then
-    self.list.emptyText:SetText("No strong signals right now. Signals need about a week of price samples.")
-  else
-    self.list.emptyText:SetText("No items match.")
-  end
   self.list.selected = self.selected
   self.list:Render()
   self:ShowItem()
@@ -198,7 +290,7 @@ end
 function P:ShowItem()
   local id = self.selected
   local show = id ~= nil
-  for _, w in ipairs({ self.icon, self.dName, self.dSub, self.watchBtn, self.ahBtn, self.chart, self.advice, self.sources,
+  for _, w in ipairs({ self.icon, self.dName, self.dSub, self.watchBtn, self.ahBtn, self.kindBtn, self.chart, self.advice, self.sources,
                        self.buyIn, self.sellIn, self.alertSet, self.alertClear, self.alertNote }) do w:SetShown(show) end
   for _, l in ipairs(self.stats) do l:SetShown(show) end
   self.empty:SetShown(not show)
@@ -206,7 +298,11 @@ function P:ShowItem()
   self.icon:SetItem(id)
   self.dName:SetText(ns.Items:Colored(id, true))
   local unit, src, vendor, net = ns.Prices:Unit(id)
-  self.dSub:SetText(("%s  ·  vendor %s"):format(ns.Items:Category(id), vendor and vendor > 0 and U.money(vendor, true) or "none"))
+  local kind = ns.Items:Kind(id)
+  self.kindFor, self.kindNow = id, kind
+  self.dSub:SetText(("%s  ·  %s  ·  vendor %s"):format(ns.Items:Category(id),
+    kind == "gear" and "|cffa78bfagear (not in gold/h)|r" or "|cff6fd3a0farmable|r", vendor and vendor > 0 and U.money(vendor, true) or "none"))
+  self.kindBtn:SetText(kind == "gear" and "Farmable" or "Is gear")
   self.watchBtn:SetText(ns.db.watch[id] and "Unwatch" or "Watch")
   self.ahBtn:SetEnabled(ns.Prices:HasAuctionator())
   local al = ns.Alerts:Get(id)
@@ -251,29 +347,35 @@ function P:ShowItem()
   }
   for i, l in ipairs(self.stats) do l:SetText(lines[i] or "") end
 
-  -- Plain-language advice.
-  local advice
+  -- Plain-language advice: the trend, then when to sell.
+  local adv = ns.Timing:Advice(id)
+  local lines2 = {}
   if not t.cur then
-    advice = "No auction price recorded yet."
+    lines2[1] = "No auction price recorded yet."
   elseif (t.n30 or 0) < 4 then
-    advice = "Only a few price samples so far. Scan with Auctionator on a few different days to see a trend."
-  else
-    local c = t.change30 or 0
-    if c >= 0.2 then
-      advice = held > 0 and ("Price is well above its 30-day average: a good time to |cff4ade80sell|r the " .. held .. " you hold.")
-        or "Price is well above its 30-day average: a good time to |cff8eb0fffarm|r it if you can get it."
-    elseif c <= -0.2 then
-      advice = "Price is well below its 30-day average: |cff8a8f99hold|r what you have rather than sell cheap, or buy if you need it."
-    else
-      advice = "Price is close to its usual level."
-    end
-    if t.bestDay ~= nil and t.weekdayLift and t.weekdayLift > 0.08 then
-      advice = advice .. (" It tends to be highest on |cffffffff%s|r and lowest on %s (%s difference)."):format(
-        U.WEEKDAYS[t.bestDay], U.WEEKDAYS[t.worstDay], U.pct(t.weekdayLift))
-    end
+    lines2[1] = "Only a few price days so far: scan with Auctionator on a few different days to see a trend."
   end
+  local head = ("|cffffffffWhen to sell:|r %s"):format(P.VERDICT[adv.verdict] or adv.text)
+  if adv.verdict ~= "unknown" then head = head .. " (" .. adv.text:lower() .. ")" end
+  if adv.best then head = head .. ("  ·  best |cffffffff%s|r"):format(adv.best) end
+  lines2[#lines2 + 1] = head
+  for i = 1, math.min(2, #adv.reasons) do lines2[#lines2 + 1] = "|cffa0a6b0- " .. adv.reasons[i] .. "|r" end
+  local sp = adv.speed
+  if sp and (sp.sold > 0 or sp.expired > 0) then
+    lines2[#lines2 + 1] = ("|cffa0a6b0Your auctions: %d sold, %d expired%s|r"):format(sp.sold, sp.expired,
+      sp.medianHours and (", usually sold in " .. U.duration(sp.medianHours * 3600)) or "")
+  end
+  local rate = ns.Items:IsGear(id) and nil or ns.Advisor:ItemRate(id)
+  if rate then
+    lines2[#lines2 + 1] = ("|cffa0a6b0Worth farming: about %s/h of this from %s.|r"):format(U.money(rate.gph, true), rate.source.name)
+  end
+  local advice = table.concat(lines2, "\n")
   self.advice:SetText(advice)
-  self.sources:SetRows(ns.Advisor:SourcesOf(id), true)
+  local srcRows = ns.Advisor:SourcesOf(id)
+  local unitV = ns.Prices:SteadyUnit(id)
+  local kph = ns.Advisor:KillRate()
+  for _, r in ipairs(srcRows) do if r.kind == "mob" then r.gph = r.perKill * kph * unitV end end
+  self.sources:SetRows(srcRows, true)
 end
 
 function P:SaveAlert()

@@ -700,6 +700,7 @@ function W.Table(parent, w, h, columns, opts)
           line.cells[ci]:SetText(text)
           if line.icons[ci] then
             local v = c.icon(row)
+            if type(v) == "string" and tonumber(v) then v = tonumber(v) end
             if type(v) == "number" then line.icons[ci]:SetItem(v) elseif v then line.icons[ci]:SetIcon(v) else line.icons[ci]:SetItem(nil) end
             line.icons[ci]:Show()
           end

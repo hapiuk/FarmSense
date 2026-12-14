@@ -8,6 +8,16 @@ local P = { label = "Updates", order = 10, filters = false,
 
 -- Short "what's new" per version, newest first. Full notes: CHANGELOG.md.
 P.CHANGES = {
+  { "4.5.1", "14 Dec 2026", {
+    "Fixed items showing twice in Market (once as a green box with no price) for data carried over from FarmSense 3.",
+    "The 30-day change now compares with the usual (median) price, so one silly listing no longer skews it.",
+  } },
+  { "4.5.0", "14 Dec 2026", {
+    "Gold/hour now counts coin and farmable items only: gear drops are shown apart so one lucky drop no longer inflates a route.",
+    "Market reworked: Worth farming, Regular pickups, When to sell and Gear tabs.",
+    "When to sell: a verdict per item with the best day and hours, from prices, listings and when your auctions actually sell.",
+    "Logs more: real sale times, Auctionator posts and price history, and what you pick up each day.",
+  } },
   { "4.4.2", "6 Dec 2026", {
     "Patch notes on this page now open and close per version: click a version to see what changed. The newest is open.",
     "New setting: Settings > Prices > Show FarmSense info on item tooltips. Turn it off to keep tooltips clean.",

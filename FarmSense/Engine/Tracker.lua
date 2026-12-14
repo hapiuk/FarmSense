@@ -254,13 +254,13 @@ function T:Save(s, force)
   local sec = self:Elapsed(s)
   local minSec = (tonumber(ns.db.settings.saveMinMinutes) or 2) * 60
   if not gained(s) or (not force and sec < minSec) or sec <= 0 then return nil end
-  local total, vendor, auction = ns.Prices:ValueItems(s.items)
+  local total, vendor, auction, gear = ns.Prices:ValueItems(s.items)
   local rec = {
     id = s.id, kind = s.kind, char = s.char, farm = s.farm, name = s.name,
     map = s.map, zone = s.zone, start = s.start, stop = s.stop or U.now(), sec = sec,
     cLoot = s.coin.loot, cPP = s.coin.pickpocket, cBox = s.coin.box,
     items = U.copy(s.items), src = U.copy(s.src),
-    value = total, vVendor = vendor, vAH = auction, vLoot = s.value,
+    value = total, vVendor = vendor, vAH = auction, vLoot = s.value, vGear = gear,
     kills = s.kills, mobs = U.copy(s.mobs), xp = s.xp, xpKill = s.xpKill, levels = s.levels,
     ppA = s.ppA, ppS = s.ppS, nodes = U.copy(s.nodes), loots = s.loots, loops = s.loops, level = s.level,
   }
@@ -272,21 +272,25 @@ function T:Save(s, force)
 end
 
 -- ---------------------------------------------------------------- rates --
--- Earned copper for a segment or record using current prices.
+-- Earned copper for a segment or record using current prices: everything
+-- (coin + all items), coin, farmable items, gear.
 function T:Earned(s)
   local coin = s.coin and (s.coin.loot + s.coin.pickpocket + s.coin.box) or ((s.cLoot or 0) + (s.cPP or 0) + (s.cBox or 0))
-  local items = ns.Prices:ValueItems(s.items)
-  return coin + items, coin, items
+  local farm, gear, total = ns.Prices:FarmValue(s.items)
+  return coin + total, coin, farm, gear
 end
 
+-- gph is the steady rate (coin + farmable items); gear is reported on its
+-- own as gearph because one lucky drop would swamp it.
 function T:RatesOf(s)
   local sec = s.sec or self:Elapsed(s)
   local hours = math.max(sec, self.MIN_RATE_SECONDS) / 3600
-  local earned, coin, items = self:Earned(s)
+  local earned, coin, items, gear = self:Earned(s)
+  local counted = coin + items
   return {
-    sec = sec, earned = earned, coin = coin, items = items,
-    gph = earned / hours, xph = (s.xp or 0) / hours, kph = (s.kills or 0) / hours,
-    coinph = coin / hours, itemsph = items / hours,
+    sec = sec, earned = earned, counted = counted, coin = coin, items = items, gear = gear,
+    gph = counted / hours, xph = (s.xp or 0) / hours, kph = (s.kills or 0) / hours,
+    coinph = coin / hours, itemsph = items / hours, gearph = gear / hours,
   }
 end
 
@@ -297,7 +301,7 @@ function T:Rates()
   local s = self.seg
   local r
   if not s or not s.start then
-    r = { sec = 0, earned = 0, coin = 0, items = 0, gph = 0, xph = 0, kph = 0, coinph = 0, itemsph = 0 }
+    r = { sec = 0, earned = 0, counted = 0, coin = 0, items = 0, gear = 0, gph = 0, xph = 0, kph = 0, coinph = 0, itemsph = 0, gearph = 0 }
   else
     r = self:RatesOf(s)
   end

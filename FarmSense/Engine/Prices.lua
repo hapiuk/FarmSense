@@ -86,28 +86,141 @@ end
 
 function P:Value(id, count) return (self:Unit(id)) * (count or 1) end
 
--- Value a { [itemID] = count } table: total, vendorTotal, auctionTotal.
+-- Value a { [itemID] = count } table: total, vendorTotal, auctionTotal,
+-- gearTotal (the part of total that is gear, see Items:Kind).
 function P:ValueItems(items)
-  local total, vendor, auction = 0, 0, 0
+  local total, vendor, auction, gear = 0, 0, 0, 0
   for id, n in pairs(items or {}) do
     local v, src, ven, net = self:Unit(id)
     total = total + v * n
     vendor = vendor + (ven or 0) * n
     auction = auction + (net or ven or 0) * n
+    if I:IsGear(id) then gear = gear + v * n end
   end
-  return total, vendor, auction
+  return total, vendor, auction, gear
+end
+
+-- Gear is left out of gold/hour unless the player says otherwise.
+function P:GearInRates() return ns.db.settings.gearInGph == true end
+
+-- What counts toward gold/hour: farmable value, gear value (always
+-- reported) and the full total.
+function P:FarmValue(items)
+  local total, _, _, gear = self:ValueItems(items)
+  if self:GearInRates() then return total, gear, total end
+  return total - gear, gear, total
+end
+
+-- Unit value as it counts toward rates: 0 for gear unless included.
+function P:RateUnit(id)
+  if not self:GearInRates() and I:IsGear(id) then return 0 end
+  return (self:Unit(id))
 end
 
 -- ------------------------------------------------------------ history ---
-function P:Sample(id)
+-- db.prices[id] = {
+--   d = { [day] = copper }      lowest buyout per day (ours or Auctionator's)
+--   a = { [day] = quantity }    units listed that day (Auctionator history)
+--   s = { {t, copper}, ... }    one point per Auctionator scan, with the
+--                               scan's time of day (last 60 kept)
+--   last, lastDay, bf = day of the last Auctionator history import }
+P.SCAN_POINTS = 60
+
+local function rec(id, create)
+  local p = ns.db.prices[id]
+  if not p and create then p = { d = {} }; ns.db.prices[id] = p end
+  return p
+end
+
+-- scanAt: time of the Auctionator scan this price came from, when known.
+function P:Sample(id, scanAt)
   if not ns.db.settings.priceSampling then return end
   local price, age = self:Auction(id)
   if not price or not age then return end
   local day = U.day() - math.floor(age or 0)
-  local p = ns.db.prices[id]
-  if not p then p = { d = {} }; ns.db.prices[id] = p end
+  local p = rec(id, true)
   p.d[day] = price
   if not p.lastDay or day >= p.lastDay then p.last, p.lastDay = price, day end
+  if scanAt and age == 0 then
+    p.s = p.s or {}
+    local lastPt = p.s[#p.s]
+    if not lastPt or scanAt - lastPt[1] >= 1800 then
+      p.s[#p.s + 1] = { scanAt, price }
+      if #p.s > self.SCAN_POINTS then table.remove(p.s, 1) end
+    elseif lastPt then
+      lastPt[2] = price
+    end
+  end
+  self:Backfill(id)
+end
+
+-- Auctionator keeps a few weeks of daily low price and listed quantity per
+-- item. The public API does not expose it, so this reads its database
+-- object read-only and guarded; when Auctionator changes, FarmSense simply
+-- goes on with its own history. Our own samples are never overwritten.
+function P:AuctionatorHistory(id)
+  local A = _G.Auctionator
+  local dbo = A and A.Database
+  if type(dbo) ~= "table" or type(dbo.GetPriceHistory) ~= "function" then return nil end
+  local ok, list = pcall(dbo.GetPriceHistory, dbo, tostring(id))
+  if not ok or type(list) ~= "table" then return nil end
+  local day0 = A.Constants and tonumber(A.Constants.SCAN_DAY_0)
+  if not day0 then return nil end
+  local out = {}
+  for _, e in ipairs(list) do
+    local raw = type(e) == "table" and tonumber(e.rawDay)
+    if raw then
+      out[#out + 1] = { day = U.day(raw * 86400 + day0 + 43200), low = tonumber(e.minSeen), qty = tonumber(e.available) }
+    end
+  end
+  return out
+end
+
+function P:Backfill(id, force)
+  local p = rec(id)
+  local today = U.day()
+  if p and p.bf == today and not force then return end
+  local hist = self:AuctionatorHistory(id)
+  if not hist or #hist == 0 then return end
+  p = p or rec(id, true)
+  p.bf = today
+  for _, e in ipairs(hist) do
+    if e.low and e.low > 0 and not p.d[e.day] then p.d[e.day] = math.floor(e.low) end
+    if e.qty then p.a = p.a or {}; p.a[e.day] = math.floor(e.qty) end
+    if e.low and (not p.lastDay or e.day > p.lastDay) then p.last, p.lastDay = math.floor(e.low), e.day end
+  end
+end
+
+-- A price to plan farming on: the median of the last 14 price days (net of
+-- the cut), never above today's, never below vendor. One spiky scan does
+-- not send you off to farm something.
+function P:SteadyUnit(id)
+  local unit, src, vendor = self:Unit(id)
+  local pts = self:Series(id, 14)
+  if #pts < 3 then return unit end
+  local vals = {}
+  for i, pt in ipairs(pts) do vals[i] = pt[2] end
+  table.sort(vals)
+  local med = vals[math.floor((#vals + 1) / 2)]
+  local net = math.floor(med * (1 - (tonumber(ns.db.settings.ahCut) or 5) / 100) + 0.5)
+  if ns.db.settings.valueMode == "vendor" then return unit end
+  return math.max(vendor or 0, math.min(unit, net))
+end
+
+-- Units listed: latest known and the median of the last 14 days.
+function P:Supply(id)
+  local p = ns.db.prices[id]
+  if not (p and p.a) then return nil end
+  local today, vals, lastDay, last = U.day(), {}, nil, nil
+  for d, q in pairs(p.a) do
+    if d > today - 14 then vals[#vals + 1] = q end
+    if not lastDay or d > lastDay then lastDay, last = d, q end
+  end
+  if #vals < 3 or not last then return nil end
+  table.sort(vals)
+  local med = vals[math.floor((#vals + 1) / 2)]
+  return { now = last, day = lastDay, median = med, n = #vals,
+           change = med > 0 and (last / med - 1) or nil }
 end
 
 -- Everything worth tracking: looted items, items held on any character,
@@ -126,7 +239,7 @@ function P:Watchlist()
 end
 
 -- Sample the whole watch list a slice per frame so a big list never hitches.
-function P:SampleAll()
+function P:SampleAll(scanAt)
   if not self:HasAuctionator() or self.sampling then return end
   local ids = U.keys(self:Watchlist())
   local i = 0
@@ -136,7 +249,7 @@ function P:SampleAll()
       i = i + 1
       local id = ids[i]
       if not id then P.sampling = false; ns.db.meta.lastPriceSample = U.now(); ns.Events:Emit("PRICES_UPDATED"); return end
-      P:Sample(id)
+      P:Sample(id, scanAt)
     end
     if not C.Timer(0, step) then step() end
   end
@@ -160,16 +273,23 @@ function P:Series(id, days)
   return out
 end
 
--- Trend summary. change7/change30 compare the latest price with the average
--- of the window; vol is the coefficient of variation over 30 days.
+-- Trend summary. change7/change30 compare the latest price with the median
+-- of the window (avg7/avg30 hold those medians); vol is the coefficient of
+-- variation over 30 days.
 function P:Trend(id)
   local s30 = self:Series(id, 30)
   local cur = self:Auction(id) or (ns.db.prices[id] and ns.db.prices[id].last)
   if not cur then return nil end
+  -- "Usual" price = the median of the window: one day where the only
+  -- listing was 100x the norm (thin markets) must not drag it.
   local function avg(days)
-    local first, sum, n = U.day() - days + 1, 0, 0
-    for _, pt in ipairs(s30) do if pt[1] >= first then sum, n = sum + pt[2], n + 1 end end
-    return n > 0 and sum / n or nil, n
+    local first, vals = U.day() - days + 1, {}
+    for _, pt in ipairs(s30) do if pt[1] >= first then vals[#vals + 1] = pt[2] end end
+    if #vals == 0 then return nil, 0 end
+    table.sort(vals)
+    local m = #vals
+    local med = (m % 2 == 1) and vals[(m + 1) / 2] or (vals[m / 2] + vals[m / 2 + 1]) / 2
+    return med, m
   end
   local a7, n7 = avg(7)
   local a30, n30 = avg(30)
